@@ -16,7 +16,7 @@ function toSlug(value: string) {
     .slice(0, 40);
 }
 
-export default function CreateStoreForm({ rootDomain, monthlyFee, referralCode, needsCpf = false }: { rootDomain: string | null; monthlyFee: string | null; referralCode?: string; needsCpf?: boolean }) {
+export default function CreateStoreForm({ rootDomain, referralCode, needsCpf = false }: { rootDomain: string | null; monthlyFee?: string | null; referralCode?: string; needsCpf?: boolean }) {
   const [cpf, setCpf] = useState("");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -113,16 +113,6 @@ export default function CreateStoreForm({ rootDomain, monthlyFee, referralCode, 
         <label htmlFor="whatsapp" className="text-sm font-medium text-ink">WhatsApp da loja (com DDD, opcional)</label>
         <input id="whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={inputClass} placeholder="5519999999999" />
       </div>
-
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-medium text-ink">Plano da loja</legend>
-        {monthlyFee && (
-          <p className="text-sm text-ink">
-            <strong>Mensalidade de R$ {monthlyFee}</strong>, sem comissão sobre as vendas. <strong>Primeiro mês grátis:</strong> a cobrança só começa daqui a 1 mês, por Pix.
-            <span className="mt-1 block text-xs text-ink-soft">Você começa sem pagar nada agora. A mensalidade é cobrada depois, por Pix, na tela de Pagamentos.</span>
-          </p>
-        )}
-      </fieldset>
 
       {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
       <Button type="button" onClick={handleSubmit} disabled={isPending || !name || !slug}>

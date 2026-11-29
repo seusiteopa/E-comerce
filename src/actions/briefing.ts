@@ -6,6 +6,8 @@ import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { briefSchema } from "@/lib/briefing/schema";
 import { logger } from "@/lib/logger";
 import { requireAuthenticatedProfile, UnauthorizedError } from "@/lib/auth";
+import { BRIEF_LABEL } from "@/lib/briefing/schema";
+import { notifyPlatformOwner } from "@/lib/push/send";
 
 /** Pedido de serviço (site, imagens, vídeos) feito na página inicial. Exige conta, para o cliente acompanhar e receber a entrega. */
 export async function createServiceBriefAction(input: unknown): Promise<ActionResult> {
@@ -42,5 +44,6 @@ export async function createServiceBriefAction(input: unknown): Promise<ActionRe
     logger.error("Erro ao salvar pedido de serviço", { error: error.message });
     return actionError("Não foi possível enviar o pedido agora. Tente novamente.");
   }
+  await notifyPlatformOwner({ title: "Novo pedido de serviço", body: `${BRIEF_LABEL[d.kind]} de ${d.name}`, url: "/plataforma/briefings" });
   return actionSuccess(undefined);
 }

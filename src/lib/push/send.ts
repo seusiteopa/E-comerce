@@ -29,3 +29,17 @@ export async function sendStorePush(storeId: string, payload: { title: string; b
     }
   }
 }
+
+/**
+ * Avisa o dono da plataforma (nos aparelhos que ele ativou em Pedidos > notificações da loja da plataforma).
+ * Usado quando chega pedido de serviço ou nasce uma loja nova. Nunca bloqueia a ação principal.
+ */
+export async function notifyPlatformOwner(payload: { title: string; body: string; url: string }): Promise<void> {
+  try {
+    const service = createSupabaseServiceClient();
+    const { data: store } = await service.from("stores").select("id").eq("is_platform_owned", true).limit(1).maybeSingle();
+    if (store) await sendStorePush(store.id, payload);
+  } catch (error) {
+    logger.warn("Aviso ao dono da plataforma não enviado", { error: error instanceof Error ? error.message : String(error) });
+  }
+}

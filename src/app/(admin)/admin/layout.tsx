@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import CobrancaAbertaAviso from "@/components/admin/CobrancaAbertaAviso";
 import { StoreBaseProvider } from "@/components/store/StoreLink";
 import { storeBasePath } from "@/lib/store/base-path";
 import { redirect } from "next/navigation";
@@ -32,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminSidebar isPlatformAdmin={isPlatformAdmin} />
         <div className="flex-1">
           <AdminMobileNav isPlatformAdmin={isPlatformAdmin} />
+          <CobrancaAbertaAviso />
           {children}
         </div>
       </div>

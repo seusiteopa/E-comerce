@@ -106,12 +106,12 @@ export async function applyInvoicePayment(externalReference: string, status: "ap
 export async function runBillingRoutine(): Promise<{ stores: number; created: number }> {
   const service = createSupabaseServiceClient();
   const { data: stores } = await service.from("stores").select("id").eq("is_platform_owned", false);
-  let created = 0;
+  const created = 0;
   for (const store of stores ?? []) {
     const { ensureNextSponsorshipInvoice } = await import("@/lib/sponsorship/service");
     await ensureNextSponsorshipInvoice(store.id);
-    const invoiceId = await ensureUpcomingInvoice(store.id);
-    if (invoiceId) created++;
+    // A mensalidade automática foi desligada: o dono da plataforma envia cada cobrança, com o valor que escolher.
+    // (ensureUpcomingInvoice continua disponível, mas não é mais chamada aqui.)
     const { data: open } = await service.from("billing_invoices").select("id").eq("store_id", store.id).eq("status", "aberta");
     for (const inv of open ?? []) {
       await ensureInvoicePix(inv.id);

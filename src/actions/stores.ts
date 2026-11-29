@@ -10,6 +10,7 @@ import { monthlyFeeFromEnv } from "@/lib/integrations/mercadopago/subscription";
 import { storeOrigin } from "@/lib/store/urls";
 import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
+import { notifyPlatformOwner } from "@/lib/push/send";
 
 const RESERVED_SLUGS = new Set([
   "www", "app", "api", "admin", "painel", "plataforma", "vecorion", "login", "cadastro", "conta", "suporte",
@@ -128,6 +129,7 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
   const subscriptionFailed = false;
 
   logger.info("Loja criada", { storeId: store.id, slug: store.slug, plan: d.plan });
+  await notifyPlatformOwner({ title: "Loja nova criada", body: store.name, url: `/plataforma/lojas/${store.slug}` });
   if (parsed.data.referralCode) await registerReferral(store.id, parsed.data.referralCode).catch(() => undefined);
   return actionSuccess({ storeUrl: `${origin}/admin/pagamentos`, authorizationUrl, subscriptionFailed });
 }

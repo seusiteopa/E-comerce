@@ -84,8 +84,8 @@ export async function requireAdminProfile(options?: { allowUnpaid?: boolean }): 
       .eq("store_id", store.id)
       .maybeSingle();
     const authorized = isStoreAuthorized(billing);
-    // Cobrança mensal vencida há mais de 3 dias também bloqueia o painel (a tela de pagamentos segue liberada).
-    const { data: invoices } = await service.from("billing_invoices").select("status, due_date").eq("store_id", store.id).eq("kind", "mensalidade");
+    // Cobrança (mensalidade ou avulsa) vencida há mais de 3 dias também bloqueia o painel (a tela de pagamentos segue liberada).
+    const { data: invoices } = await service.from("billing_invoices").select("status, due_date").eq("store_id", store.id).in("kind", ["mensalidade", "cobranca"]);
     const overdue = isBlockedByOverdue(invoices ?? [], new Date().toISOString().slice(0, 10));
     if (!authorized || overdue) {
       const { storeBasePath } = await import("@/lib/store/base-path");
