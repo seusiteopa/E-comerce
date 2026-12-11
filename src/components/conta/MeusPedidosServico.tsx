@@ -38,6 +38,8 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
   const { data: files } = ids.length
     ? await service.from("brief_files").select("id, brief_id, kind, url, media_type, name").in("brief_id", ids).order("created_at")
     : { data: [] as FileRow[] };
+  const { data: projects } = ids.length ? await service.from("service_projects").select("id, legacy_brief_id, current_version").in("legacy_brief_id", ids) : { data: [] as { id: string; legacy_brief_id: string; current_version: number }[] };
+  const projectOf = (briefId: string) => (projects ?? []).find((p) => p.legacy_brief_id === briefId);
   const byBrief = (id: string, k: string) => ((files ?? []) as FileRow[]).filter((f) => f.brief_id === id && f.kind === k);
   const t = TITLE[kind];
 
@@ -66,7 +68,10 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
                 {released ? "Entregue" : BRIEF_STATUS_LABEL[b.status as BriefStatus]}
               </span>
             </div>
-            <p className="whitespace-pre-line text-sm text-ink">{b.description}</p>
+            <p className="line-clamp-4 whitespace-pre-line text-sm text-ink">{b.description}</p>
+            {projectOf(b.id) && (
+              <Link href={`/conta/projetos/${projectOf(b.id)!.id}`} className="self-start text-sm font-semibold text-navy hover:underline">Ver briefing e versões (versão {projectOf(b.id)!.current_version})</Link>
+            )}
 
             {released ? (
               <div className="flex flex-col gap-3 rounded-xl bg-status-success-bg/60 p-4">

@@ -1,36 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Globe, ImageIcon, Store } from "lucide-react";
 import Container from "@/components/ui/Container";
-import BriefingForm from "@/components/conta/BriefingForm";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { BRIEF_KINDS, type BriefKind } from "@/lib/briefing/schema";
+import { PROJECT_KINDS, type ProjectKind } from "@/lib/projetos/formularios";
 
-export const metadata: Metadata = { title: "Fazer um pedido — Vecorion" };
+export const metadata: Metadata = { title: "O que você quer criar? — Vecorion" };
+
+const OPCOES = [
+  { href: "/criar-loja", titulo: "Criar loja", texto: "Loja virtual completa, com catálogo, pagamento por Pix e cartão, painel de gestão e controle de pedidos.", icon: Store },
+  { href: "/pedido/site", titulo: "Criar site", texto: "Site institucional sob medida, com as páginas, o visual e os textos da sua empresa.", icon: Globe },
+  { href: "/pedido/criativos", titulo: "Criar imagens e vídeos", texto: "Imagens, banners e vídeos para redes sociais, anúncios e campanhas da sua marca.", icon: ImageIcon },
+];
 
 export default async function PedidoPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const { tipo } = await searchParams;
-  const initialKind: BriefKind = BRIEF_KINDS.find((k) => k === tipo) ?? "site";
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const back = encodeURIComponent(`/pedido?tipo=${initialKind}`);
+  // Endereços antigos (/pedido?tipo=site) continuam funcionando e levam ao briefing certo.
+  if (tipo && PROJECT_KINDS.includes(tipo as ProjectKind)) redirect(`/pedido/${tipo}`);
 
   return (
     <section className="py-16 sm:py-20">
-      <Container className="max-w-md">
-        <h1 className="text-3xl font-semibold text-ink">Fazer um pedido</h1>
-        {user ? (
-          <>
-            <p className="mt-2 text-sm text-ink-soft">Conte o que você precisa. Você acompanha tudo e recebe a entrega em Minha conta.</p>
-            <BriefingForm initialKind={initialKind} />
-          </>
-        ) : (
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
-            <p className="text-sm text-ink">Para enviar o pedido e acompanhar a entrega, entre na sua conta ou crie uma. É rápido.</p>
-            <Link href={`/login?redirecionar=${back}`} className="rounded-full bg-navy px-5 py-3 text-center text-sm font-semibold text-white hover:opacity-90">Entrar</Link>
-            <Link href="/cadastro" className="rounded-full border border-line px-5 py-3 text-center text-sm font-semibold text-ink hover:bg-paper">Criar minha conta</Link>
-            <p className="text-xs text-ink-soft">Depois de criar a conta, volte a esta página para enviar o pedido.</p>
-          </div>
-        )}
+      <Container className="max-w-3xl">
+        <p className="font-mono-label text-xs uppercase text-navy">Novo pedido</p>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">O que você quer criar?</h1>
+        <p className="mt-2 text-sm text-ink-soft">Escolha o serviço. Cada um tem um briefing próprio, com as perguntas certas.</p>
+        <div className="mt-8 grid gap-4">
+          {OPCOES.map((o) => {
+            const Icon = o.icon;
+            return (
+              <Link key={o.href} href={o.href} className="flex items-start gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-navy/40 hover:shadow-md">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-white"><Icon size={22} aria-hidden="true" /></span>
+                <span>
+                  <span className="block text-lg font-semibold text-ink">{o.titulo}</span>
+                  <span className="mt-1 block text-sm text-ink-soft">{o.texto}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </Container>
     </section>
   );

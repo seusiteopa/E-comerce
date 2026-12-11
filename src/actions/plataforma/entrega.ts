@@ -56,8 +56,13 @@ export async function addDeliveryMediaAction(briefId: string, files: unknown): P
   const service = createSupabaseServiceClient();
   const { count } = await service.from("brief_files").select("id", { count: "exact", head: true }).eq("brief_id", briefId).eq("kind", "entrega");
   if ((count ?? 0) + parsed.data.length > MAX_ENTREGA_MIDIAS) return actionError(`Cada pedido recebe no máximo ${MAX_ENTREGA_MIDIAS} mídias de entrega.`);
+  // Se o pedido faz parte de um projeto, a entrega registra a versão do briefing usada na produção.
+  const { data: project } = await service.from("service_projects").select("id, current_version, production_version").eq("legacy_brief_id", briefId).maybeSingle();
   const { error } = await service.from("brief_files").insert(
-    parsed.data.map((f) => ({ brief_id: briefId, kind: "entrega", url: f.url, media_type: f.mediaType, name: f.name || null }))
+    parsed.data.map((f) => ({
+      brief_id: briefId, kind: "entrega", url: f.url, media_type: f.mediaType, name: f.name || null,
+      project_id: project?.id ?? null, briefing_version: project ? (project.production_version ?? project.current_version) : null,
+    }))
   );
   if (error) return actionError("Não foi possível salvar as mídias agora.");
   refresh(briefId);

@@ -5,6 +5,7 @@ import Container from "@/components/ui/Container";
 import { requirePlatformPage } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import BriefDeliveryPanel, { type DeliveryFile } from "@/components/plataforma/BriefDeliveryPanel";
+import ProjectStageControl from "@/components/plataforma/ProjectStageControl";
 import { BRIEF_LABEL, whatsappLink, type BriefKind } from "@/lib/briefing/schema";
 
 export const metadata: Metadata = { title: "Entrega do pedido", robots: { index: false, follow: false } };
@@ -21,6 +22,7 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
     .maybeSingle();
   if (!brief) notFound();
   const { data: files } = await service.from("brief_files").select("id, kind, url, media_type, name").eq("brief_id", id).order("created_at");
+  const { data: project } = await service.from("service_projects").select("id, status, current_version, production_version").eq("legacy_brief_id", id).maybeSingle();
   const entregas = (files ?? []).filter((f) => f.kind === "entrega") as DeliveryFile[];
   const refs = (files ?? []).filter((f) => f.kind === "referencia") as DeliveryFile[];
 
@@ -46,6 +48,12 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
             </ul>
           )}
         </div>
+
+        {project && (
+          <div className="mt-6">
+            <ProjectStageControl projectId={project.id} stage={project.status} currentVersion={project.current_version} productionVersion={project.production_version} />
+          </div>
+        )}
 
         <div className="mt-6">
           <BriefDeliveryPanel
