@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/plataforma", label: "Resumo" },
-  { href: "/plataforma/clientes", label: "Clientes e lojas" },
+  { href: "/plataforma/clientes", label: "Clientes" },
   { href: "/plataforma/cobrancas", label: "Cobranças e assinaturas" },
   { href: "/plataforma/dados", label: "Visitas e vendas" },
   { href: "/plataforma/briefings", label: "Pedidos de serviços" },

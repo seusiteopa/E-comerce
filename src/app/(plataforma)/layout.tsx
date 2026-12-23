@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePlatformPage } from "@/lib/platform";
 import PlataformaAlertas from "@/components/plataforma/PlataformaAlertas";
 import PlataformaNav from "@/components/plataforma/PlataformaNav";
@@ -7,6 +8,11 @@ export default async function PlataformaLayout({ children }: { children: React.R
   await requirePlatformPage();
   return (
     <>
+      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
+        <Link href="/conta" className="text-sm font-semibold text-navy hover:underline">← Voltar</Link>
+        <Link href="/" className="text-sm font-semibold text-navy hover:underline">Página principal</Link>
+        <span className="ml-auto text-sm font-bold text-ink">Painel da plataforma</span>
+      </header>
       <PlataformaNav />
       <PlataformaAlertas />
       <main id="conteudo-principal">{children}</main>

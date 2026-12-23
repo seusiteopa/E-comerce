@@ -4,7 +4,7 @@ import { requirePlatformPage } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 
-export const metadata: Metadata = { title: "Clientes e lojas", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Clientes", robots: { index: false, follow: false } };
 
 export default async function PlataformaClientesPage() {
   await requirePlatformPage();
@@ -43,7 +43,7 @@ export default async function PlataformaClientesPage() {
     <section className="py-10">
       <Container>
         <p className="text-xs font-semibold uppercase tracking-wide text-navy">Plataforma</p>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">Clientes e lojas</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">Clientes</h1>
         <p className="mt-2 text-sm text-ink-soft">{owners.length} lojista(s) · {totalLojas} loja(s) no total.</p>
         <div className="mt-8 flex flex-col gap-4">
           {owners.length === 0 && <p className="text-sm text-ink-soft">Nenhum cliente com loja ainda.</p>}

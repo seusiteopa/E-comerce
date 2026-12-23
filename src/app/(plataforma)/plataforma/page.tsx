@@ -63,7 +63,7 @@ export default async function PlataformaPage() {
       <VendasPorTipo />
       <a href="/plataforma/cobrancas" className="mt-2 inline-block text-sm font-semibold text-navy hover:underline">Cobranças das lojas →</a>
       <div className="mt-2 flex flex-wrap gap-4">
-        <a href="/plataforma/clientes" className="text-sm font-semibold text-navy hover:underline">Clientes e lojas →</a>
+        <a href="/plataforma/clientes" className="text-sm font-semibold text-navy hover:underline">Clientes →</a>
         <a href="/plataforma/pedidos" className="text-sm font-semibold text-navy hover:underline">Pedidos das lojas →</a>
         <a href="/plataforma/parceiros" className="text-sm font-semibold text-navy hover:underline">Agências →</a>
         <Link href="/plataforma/briefings" className="text-sm font-semibold text-navy hover:underline">Pedidos de serviço →</Link>
