@@ -1,0 +1,182 @@
+name: Gerar APK do aplicativo
+
+# Geração automática e gratuita do APK (TWA/Bubblewrap) de cada loja/site.
+# O sistema Vecorion dispara este workflow quando o Fabricio aprova o pedido
+# no painel (solicitação do cliente -> aprovação -> geração -> link no card).
+# Também pode ser disparado manualmente em Actions -> Gerar APK do aplicativo.
+#
+# Segredos opcionais do repositório (Settings -> Secrets and variables -> Actions):
+#   APK_CALLBACK_SECRET     mesmo valor da variável APK_CALLBACK_SECRET no Netlify;
+#                           sem ele o APK é gerado, mas o link não volta sozinho
+#                           para o painel.
+#   ANDROID_KEYSTORE_BASE64 chave de assinatura fixa (base64 do .keystore);
+#                           sem ela, cada geração cria uma chave nova (instala
+#                           normal, mas uma atualização futura pede desinstalar
+#                           a versão anterior).
+#   APK_KEYSTORE_PASSWORD   senha da chave fixa acima (obrigatória se usar a chave).
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: "ID do aplicativo no sistema Vecorion (client_apps.id)"
+        required: true
+        type: string
+      package_id:
+        description: "Package Android (ex.: com.vecorion.lojavecori)"
+        required: true
+        type: string
+      app_name:
+        description: "Nome do aplicativo"
+        required: true
+        type: string
+      manifest_url:
+        description: "URL do manifest PWA da loja/app"
+        required: true
+        type: string
+      start_url:
+        description: "URL inicial do aplicativo"
+        required: true
+        type: string
+      icon_url:
+        description: "URL do ícone 512x512"
+        required: true
+        type: string
+      callback_url:
+        description: "URL do sistema que recebe o link pronto"
+        required: false
+        type: string
+        default: "https://vecorion.netlify.app/api/apk/callback"
+
+permissions:
+  contents: write
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ID: ${{ inputs.app_id }}
+      PACKAGE_ID: ${{ inputs.package_id }}
+      APP_NAME: ${{ inputs.app_name }}
+      MANIFEST_URL: ${{ inputs.manifest_url }}
+      START_URL: ${{ inputs.start_url }}
+      ICON_URL: ${{ inputs.icon_url }}
+      CALLBACK_URL: ${{ inputs.callback_url }}
+    steps:
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Instalar Bubblewrap
+        run: npm install -g @bubblewrap/cli
+
+      - name: Configurar Bubblewrap (JDK + Android SDK do runner)
+        run: |
+          mkdir -p ~/.bubblewrap apk-build
+          cat > ~/.bubblewrap/config.json <<EOF
+          {"jdkPath":"$JAVA_HOME","androidSdkPath":"$ANDROID_SDK_ROOT"}
+          EOF
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
+      - name: Gerar twa-manifest a partir do pedido
+        working-directory: apk-build
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const start = new URL(process.env.START_URL);
+          const manifest = {
+            packageId: process.env.PACKAGE_ID,
+            host: start.host,
+            name: process.env.APP_NAME,
+            launcherName: process.env.APP_NAME.slice(0, 12),
+            display: "standalone",
+            themeColor: "#173F82",
+            navigationColor: "#173F82",
+            backgroundColor: "#0A0E17",
+            enableNotifications: true,
+            startUrl: start.pathname + start.search,
+            iconUrl: process.env.ICON_URL,
+            maskableIconUrl: process.env.ICON_URL,
+            splashScreenFadeOutDuration: 300,
+            signingKey: { path: "./android.keystore", alias: "vecorion" },
+            appVersionName: "1.0.0",
+            appVersionCode: 1,
+            webManifestUrl: process.env.MANIFEST_URL,
+            fallbackType: "customtabs",
+            features: {},
+            alphaDependencies: { enabled: false },
+            enableSiteSettingsShortcut: true,
+            isChromeOSOnly: false,
+            isMetaQuest: false,
+            fullScopeUrl: process.env.START_URL,
+            minSdkVersion: 19,
+            orientation: "portrait",
+            fingerprints: [],
+            additionalTrustedOrigins: [],
+            retainedBundles: [],
+            protocolHandlers: [],
+            fileHandlers: [],
+            launchHandlerClientMode: "",
+          };
+          fs.writeFileSync("twa-manifest.json", JSON.stringify(manifest, null, 2));
+          NODE
+
+      - name: Preparar chave de assinatura
+        working-directory: apk-build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android.keystore
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            SENHA="vecorion-apk-${GITHUB_RUN_ID}"
+            keytool -genkeypair -v -keystore android.keystore -alias vecorion \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$SENHA" -keypass "$SENHA" \
+              -dname "CN=Vecorion, O=Vecorion, C=BR"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$SENHA" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$SENHA" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar o APK (Bubblewrap)
+        working-directory: apk-build
+        run: bubblewrap build --skipPwaValidation
+
+      - name: Publicar o APK em Release e avisar o sistema
+        working-directory: apk-build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_CALLBACK_SECRET: ${{ secrets.APK_CALLBACK_SECRET }}
+        run: |
+          ARQUIVO="${PACKAGE_ID}.apk"
+          cp app-release-signed.apk "$ARQUIVO"
+          TAG="apk-${PACKAGE_ID}-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "$ARQUIVO" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "APK ${APP_NAME}" \
+            --notes "Aplicativo Android de ${APP_NAME}, gerado automaticamente pela Vecorion."
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ARQUIVO}"
+          FINGERPRINT=$(keytool -list -v -keystore android.keystore -alias vecorion \
+            -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep "SHA256:" | head -1 | sed 's/.*SHA256: //')
+          echo "APK pronto: $APK_URL"
+          echo "Fingerprint: $FINGERPRINT"
+          if [ -n "$APK_CALLBACK_SECRET" ] && [ -n "$CALLBACK_URL" ]; then
+            curl -fsS --retry 3 -X POST "$CALLBACK_URL" \
+              -H "content-type: application/json" \
+              -H "x-apk-secret: $APK_CALLBACK_SECRET" \
+              -d "{\"appId\":\"$APP_ID\",\"apkUrl\":\"$APK_URL\",\"packageId\":\"$PACKAGE_ID\",\"fingerprint\":\"$FINGERPRINT\"}"
+            echo "Sistema avisado; link aparece no painel e no card do cliente."
+          else
+            echo "::warning::APK_CALLBACK_SECRET não configurado: APK gerado em $APK_URL, mas o link não voltou sozinho para o painel."
+          fi
