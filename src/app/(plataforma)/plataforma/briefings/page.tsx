@@ -6,6 +6,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { BRIEF_LABEL, whatsappLink, type BriefKind, type BriefStatus } from "@/lib/briefing/schema";
 import PrecosConfiguraveis from "@/components/plataforma/PrecosConfiguraveis";
 import { getPrecosApp, getPrecosConfigurados } from "@/lib/billing/precos-servicos";
+import LancarPedidoExistente from "@/components/plataforma/LancarPedidoExistente";
 import PedidosAplicativos, { type PedidoApp, type PedidoDominio } from "@/components/plataforma/PedidosAplicativos";
 import { APP_ESTADO_LABEL } from "@/lib/apps/aplicativos";
 import { comEstado, CLIENT_APP_SELECT, type ClientAppRow } from "@/lib/apps/aplicativos-service";
@@ -114,6 +115,9 @@ export default async function PlataformaBriefingsPage({ searchParams }: { search
         </div>
         <div className="mt-8">
           <PedidosAplicativos apps={pedidosApps} dominios={pedidosDominios} />
+        </div>
+        <div className="mt-8">
+          <LancarPedidoExistente />
         </div>
         <div className="mt-8">
           <BriefingsList briefs={briefs} />
