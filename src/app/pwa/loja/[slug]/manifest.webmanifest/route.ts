@@ -1,6 +1,5 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { manifestLoja } from "@/lib/apps/aplicativos";
-import { lojaTemAppAtivo } from "@/lib/apps/aplicativos-service";
 
 /**
  * App da loja (Etapa 5): a Loja Vecorion é o modelo instalável; a loja do
@@ -18,9 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     .eq("slug", slug)
     .maybeSingle();
   if (!store || store.status === "encerrada") return new Response("Não encontrado", { status: 404 });
-  if (!store.is_platform_owned && !(await lojaTemAppAtivo(store.id))) {
-    return new Response("Aplicativo não assinado", { status: 404 });
-  }
+  // Aplicativo gratuito por enquanto (decisão 23/12/2026): toda loja pode instalar.
   return Response.json(
     manifestLoja({ slug: store.slug, nome: store.name, descricao: store.description, logoUrl: store.logo_url }),
     {

@@ -302,7 +302,7 @@ export const paginasServicos: PaginaServico[] = [
     nome: "Aplicativo da sua loja ou site",
     chamada: "Sua loja ou site virando aplicativo no celular do cliente",
     oQueE:
-      "Quem já tem loja ou site no sistema Vecorion pode transformar cada um em aplicativo instalável: ícone e nome da sua marca na tela inicial, abertura em tela cheia e o mesmo conteúdo da loja/site, sempre atualizado. É uma assinatura mensal adicional por loja/site, separada da assinatura da loja/site — quem tem 3 lojas pode assinar o aplicativo de cada uma que quiser. A Loja Vecorion já funciona assim e serve de modelo.",
+      "Quem já tem loja ou site no sistema Vecorion pode transformar cada um em aplicativo instalável: ícone e nome da sua marca na tela inicial, abertura em tela cheia e o mesmo conteúdo da loja/site, sempre atualizado. Por enquanto é gratuito para quem já tem loja ou site no sistema. A Loja Vecorion já funciona assim e serve de modelo.",
     recebe: [
       "Aplicativo instalável (PWA) com ícone e nome da sua loja ou site",
       "Abertura em tela cheia, direto na sua loja ou site",
@@ -320,7 +320,7 @@ export const paginasServicos: PaginaServico[] = [
     configuravel: "app",
     unidade: "por loja/site",
     observacaoPreco:
-      "Valor mensal definido pela Vecorion no painel, por loja/site transformado. Enquanto estiver como \u201cvalor a definir\u201d, você pode registrar o pedido no card da sua loja/site e nada é cobrado. Definido o valor, vale o 90% OFF no primeiro mês. A publicação na Play Store é opcional, com taxa única à parte, e o aplicativo continua dentro do sistema Vecorion, sem transferência para fora.",
+      "Gratuito por enquanto: é só transformar no card da sua loja/site e instalar pelo navegador, sem pagamento. A publicação na Play Store é opcional, com taxa única à parte, e o aplicativo continua dentro do sistema Vecorion, sem transferência para fora.",
     comecar: [
       { label: "Transformar minha loja", href: "/conta/lojas" },
       { label: "Transformar meu site", href: "/conta/sites" },

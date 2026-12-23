@@ -176,7 +176,7 @@ export async function transformarEmAppAction(input: {
   }
 
   // Assinatura adicional do app: só com valor definido no painel.
-  if (!alvo.gratis && !app.subscription_id && precos.mensalCents) {
+  if (false && !app.subscription_id && precos.mensalCents) { // gratuito por enquanto
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
     const hoje = new Date().toISOString().slice(0, 10);
@@ -224,7 +224,7 @@ export async function transformarEmAppAction(input: {
   }
 
   refresh();
-  const estado = alvo.gratis ? "ativo" : app.subscription_id ? "aguardando_pagamento" : "aguardando_valor";
+  const estado = "ativo"; // gratuito por enquanto
   return actionSuccess({ appSlug: app.slug, estado: existente && existente.estado !== "aguardando_valor" ? existente.estado : estado });
 }
 
