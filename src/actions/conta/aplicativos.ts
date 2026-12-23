@@ -102,7 +102,7 @@ async function resolverAlvo(
       .select("id, user_id, kind, title, delivery_url, delivery_og_image_url, legacy_brief_id")
       .eq("id", input.projectId)
       .maybeSingle();
-    if (!project || project.user_id !== userId || project.kind !== "site") return null;
+    if (!project || project.user_id !== userId || project.kind !== "site" && project.kind !== "curso") return null;
     let targetPath = project.delivery_url?.trim() || "";
     if (!targetPath && project.legacy_brief_id) {
       const { data: brief } = await service
