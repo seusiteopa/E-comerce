@@ -30,6 +30,9 @@ export interface WebManifest {
   start_url: string;
   scope: string;
   display: "standalone";
+  // Captura de links (Android/Chrome): "preferred" = link dentro do escopo
+  // abre neste aplicativo; "not-preferred" = nunca captura, abre fora.
+  handle_links: "preferred" | "not-preferred";
   orientation: "portrait";
   background_color: string;
   theme_color: string;
@@ -61,16 +64,23 @@ export function nomeCurtoApp(nome: string): string {
 /** App do sistema: abre na área do cliente, em tela cheia, identidade Vecorion. */
 export function manifestSistema(): WebManifest {
   return {
-    id: "/conta",
+    // Identidade NOVA (23/12/2026, noite): o ícone instalado antes da
+    // separação de escopos ficou com scope "/" no celular e o Chrome NÃO
+    // atualiza scope/id de aplicativo já instalado — ele capturava a loja
+    // pra dentro do app do sistema. Com id novo, instalar de novo cria o
+    // aplicativo certo (escopo só /conta); o ícone antigo deve ser apagado.
+    id: "/conta?app=sistema",
     name: "Vecorion",
     short_name: "Vecorion",
     description:
       "Aplicativo Vecorion: sua conta, lojas, sites, criações, compras, assinaturas e dados num só lugar.",
     lang: "pt-BR",
-    start_url: "/conta",
+    start_url: "/conta?app=sistema",
     // Escopo só da conta: loja pública abre no navegador ou no app próprio da loja, nunca dentro do app do sistema.
     scope: "/conta",
     display: "standalone",
+    // O app do sistema nunca captura link: loja/site abre fora dele.
+    handle_links: "not-preferred",
     orientation: "portrait",
     background_color: "#0A0E17",
     theme_color: "#173F82",
@@ -104,14 +114,18 @@ export function manifestLoja(params: {
 }): WebManifest {
   const base = `/lojas/${params.slug}`;
   return {
-    id: base,
+    // Identidade nova (ver manifestSistema): força instalação separada do
+    // ícone antigo que abria dentro do app do sistema.
+    id: `${base}?app=loja`,
     name: params.nome,
     short_name: nomeCurtoApp(params.nome),
     description: params.descricao?.trim() || `Compre na ${params.nome} pelo aplicativo.`,
     lang: "pt-BR",
-    start_url: base,
+    start_url: `${base}?app=loja`,
     scope: base,
     display: "standalone",
+    // Link da loja abre no aplicativo da loja (nunca no do sistema).
+    handle_links: "preferred",
     orientation: "portrait",
     background_color: "#0A0E17",
     theme_color: "#173F82",
@@ -136,14 +150,15 @@ export function manifestAppCliente(params: {
   iconUrl?: string | null;
 }): WebManifest {
   return {
-    id: `/app/${params.slug}`,
+    id: `/app/${params.slug}?app=cliente`,
     name: params.nome,
     short_name: nomeCurtoApp(params.nome),
     description: `Aplicativo da ${params.nome}, dentro do sistema Vecorion.`,
     lang: "pt-BR",
-    start_url: `/app/${params.slug}`,
+    start_url: `/app/${params.slug}?app=cliente`,
     scope: `/app/${params.slug}`,
     display: "standalone",
+    handle_links: "preferred",
     orientation: "portrait",
     background_color: "#0A0E17",
     theme_color: "#173F82",

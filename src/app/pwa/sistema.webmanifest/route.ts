@@ -10,7 +10,7 @@ export function GET() {
   return Response.json(manifestSistema(), {
     headers: {
       "content-type": "application/manifest+json; charset=utf-8",
-      "cache-control": "public, max-age=3600",
+      "cache-control": "public, max-age=0, must-revalidate",
     },
   });
 }

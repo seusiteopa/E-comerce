@@ -90,11 +90,13 @@ export default function InstalarAppButton({
 
   const passos = ios
     ? [
+        "Se já tinha um ícone antigo deste aplicativo na tela, apague ele antes (ele pode abrir no lugar errado).",
         href ? "Toque no botão acima para abrir a página do aplicativo." : "Abra esta página no Safari.",
         "Toque em Compartilhar (o quadradinho com a seta para cima).",
         "Toque em “Adicionar à Tela de Início” e confirme em “Adicionar”.",
       ]
     : [
+        "Se já tinha um ícone antigo deste aplicativo na tela, apague/desinstale ele antes (ele pode abrir no lugar errado).",
         href
           ? "Toque no botão acima para abrir a página do aplicativo."
           : "Se o botão acima não abrir a instalação, siga os passos abaixo.",

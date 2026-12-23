@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     {
       headers: {
         "content-type": "application/manifest+json; charset=utf-8",
-        "cache-control": "public, max-age=300",
+        "cache-control": "public, max-age=0, must-revalidate",
       },
     }
   );
