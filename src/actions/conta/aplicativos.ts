@@ -176,7 +176,7 @@ export async function transformarEmAppAction(input: {
   }
 
   // Assinatura adicional do app: só com valor definido no painel.
-  if (false && !app.subscription_id && precos.mensalCents) { // gratuito por enquanto
+  if (!app.subscription_id && precos.mensalCents && precos.mensalCents < 0) { // gratuito por enquanto: nunca cobra
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
     const hoje = new Date().toISOString().slice(0, 10);
