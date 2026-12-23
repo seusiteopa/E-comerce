@@ -137,9 +137,11 @@ export async function setDomainStatusAction(input: {
 
 /**
  * Aprovação do APK pelo Fabricio: um toque aprova e dispara a geração.
- * Com APK_BUILDER_URL configurada, o sistema pede o arquivo ao serviço de
- * geração e marca pronto sozinho quando ele devolve o link. Sem serviço,
- * fica "em geração" (honesto) e o painel oferece a configuração pronta.
+ * Caminho principal (gratuito, pré-programado para toda loja): GitHub
+ * Actions no próprio repositório compila o APK e avisa pelo callback
+ * /api/apk/callback, que marca pronto sozinho. Alternativa: serviço em
+ * APK_BUILDER_URL. Sem nenhum dos dois, fica "em geração" (honesto) e o
+ * painel oferece a configuração pronta.
  */
 export async function aprovarEGerarApkAction(
   appId: string,
@@ -160,13 +162,30 @@ export async function aprovarEGerarApkAction(
     .update({ apk_status: "em_geracao", admin_note: "APK aprovado pelo painel; geração disparada.", updated_at: new Date().toISOString() })
     .eq("id", appId);
 
+  // Geração automática gratuita via GitHub Actions (toda loja já nasce
+  // pré-programada; depende só da pessoa pedir e do Fabricio aprovar).
+  if (process.env.GITHUB_APK_TOKEN?.trim()) {
+    const { pacoteApk } = await import("@/lib/apps/apk");
+    const { dispararGeracaoApkGithub } = await import("@/lib/apps/apk-github");
+    const pacote = pacoteApk({ slug: app.slug, nome: app.name, origem, iconUrl: app.icon_url, targetPath: app.target_path });
+    const disparo = await dispararGeracaoApkGithub({ appId, pacote, origem });
+    if (!disparo.ok) {
+      await service
+        .from("client_apps")
+        .update({ admin_note: disparo.mensagem, updated_at: new Date().toISOString() })
+        .eq("id", appId);
+    }
+    refresh();
+    return actionSuccess({ gerado: false, mensagem: disparo.mensagem });
+  }
+
   const builderUrl = process.env.APK_BUILDER_URL?.trim();
   if (!builderUrl) {
     refresh();
     return actionSuccess({
       gerado: false,
       mensagem:
-        "Aprovado. A geração automática ainda não tem serviço conectado: baixe a configuração pronta aqui no painel, gere o APK (Bubblewrap/PWABuilder) e cole o link — ou conecte APK_BUILDER_URL para gerar sozinho nas próximas.",
+        "Aprovado. Para gerar sozinho nas próximas, falta a configuração única: GITHUB_APK_TOKEN e APK_CALLBACK_SECRET no Netlify e APK_CALLBACK_SECRET nos Secrets do GitHub. Enquanto isso, baixe a configuração pronta aqui no painel, gere o APK (Bubblewrap/PWABuilder) e cole o link.",
     });
   }
 
