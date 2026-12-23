@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createProjectAction, updateBriefingAction } from "@/actions/projetos";
 import { getReferenceUploadSignatureAction } from "@/actions/conta/briefing-arquivos";
@@ -13,6 +13,11 @@ type Tag = "logotipo" | "referencia" | "material";
 type Uploaded = { url: string; mediaType: "imagem" | "video" | "arquivo"; name: string; tag: Tag };
 
 const FILE_GROUPS: Record<ProjectKind, { tag: Tag; label: string; help: string }[]> = {
+  loja: [
+    { tag: "logotipo", label: "Logotipo", help: "Imagem da sua marca." },
+    { tag: "referencia", label: "Imagens de referência", help: "Lojas, vitrines ou fotos que você gosta." },
+    { tag: "material", label: "Fotos dos produtos", help: "Fotos e materiais dos produtos que vão entrar na loja." },
+  ],
   site: [
     { tag: "logotipo", label: "Logotipo", help: "Imagem da sua marca." },
     { tag: "referencia", label: "Imagens de referência", help: "Sites, layouts ou fotos que você gosta." },
@@ -59,16 +64,36 @@ function Field({ f, value, onChange }: { f: FieldDef; value: string | string[]; 
   );
 }
 
-/** Briefing especializado de um serviço. Em modo "edit", salvar cria uma nova versão do briefing. */
-export default function ProjectBriefForm({ kind, mode, projectId, initial }: { kind: ProjectKind; mode: "create" | "edit"; projectId?: string; initial?: BriefingData }) {
+/**
+ * Briefing especializado de um serviço. Em modo "edit", salvar cria uma nova versão.
+ * Em modo "create", o preenchimento fica salvo neste aparelho (rascunho):
+ * quem ainda não tem conta preenche, entra/cadastra e volta sem perder nada.
+ */
+export default function ProjectBriefForm({ kind, mode, projectId, initial, isAuthenticated = true }: { kind: ProjectKind; mode: "create" | "edit"; projectId?: string; initial?: BriefingData; isAuthenticated?: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState<BriefingData>(initial ?? {});
   const [files, setFiles] = useState<Record<Tag, File[]>>({ logotipo: [], referencia: [], material: [] });
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const draftKey = `vecorion-briefing-${kind}`;
+
+  useEffect(() => {
+    if (mode !== "create") return;
+    try {
+      const saved = window.localStorage.getItem(draftKey);
+      if (saved) setValues((prev) => ({ ...(JSON.parse(saved) as BriefingData), ...prev }));
+    } catch { /* rascunho ilegível: começa do zero */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function setField(name: string, v: string | string[]) {
-    setValues((prev) => ({ ...prev, [name]: v }));
+    setValues((prev) => {
+      const next = { ...prev, [name]: v };
+      if (mode === "create") {
+        try { window.localStorage.setItem(draftKey, JSON.stringify(next)); } catch { /* sem espaço: segue sem rascunho */ }
+      }
+      return next;
+    });
   }
 
   async function uploadAll(): Promise<Uploaded[]> {
@@ -93,13 +118,22 @@ export default function ProjectBriefForm({ kind, mode, projectId, initial }: { k
 
   function submit() {
     setError(null);
+    if (mode === "create" && !isAuthenticated) {
+      // Rascunho já salvo neste aparelho: entra/cadastra e volta para este
+      // briefing com tudo preenchido, só conferir e enviar.
+      try { window.localStorage.setItem(draftKey, JSON.stringify(values)); } catch { /* segue mesmo assim */ }
+      router.push(`/cadastro?redirecionar=${encodeURIComponent(`/pedido/${kind}`)}`);
+      return;
+    }
     startTransition(async () => {
       try {
         const uploaded = await uploadAll();
         if (mode === "create") {
           const r = await createProjectAction({ kind, data: values, files: uploaded });
           if (!r.success) return setError(r.error);
-          router.push(`/conta/projetos/${r.data.projectId}?novo=1`);
+          try { window.localStorage.removeItem(draftKey); } catch { /* ok */ }
+          // Próximo passo do fluxo: pagamento (1º mês 90% OFF ou pacote).
+          router.push(`/conta/projetos/${r.data.projectId}/pagamento?novo=1`);
         } else {
           const r = await updateBriefingAction(projectId!, values, uploaded);
           if (!r.success) return setError(r.error);
@@ -135,8 +169,14 @@ export default function ProjectBriefForm({ kind, mode, projectId, initial }: { k
       </fieldset>
 
       {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
+      {mode === "create" && !isAuthenticated && (
+        <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">
+          Preencha tranquilo: fica salvo neste aparelho. Para enviar, você cria sua conta (ou entra) e volta
+          automaticamente para este briefing, sem perder nada.
+        </p>
+      )}
       <button type="button" onClick={submit} disabled={isPending} className="self-start rounded-full bg-navy px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
-        {isPending ? "Enviando..." : mode === "create" ? "Enviar pedido" : "Salvar nova versão do briefing"}
+        {isPending ? "Enviando..." : mode === "create" ? (isAuthenticated ? "Enviar briefing e continuar" : "Criar conta e enviar o briefing") : "Salvar nova versão do briefing"}
       </button>
     </div>
   );

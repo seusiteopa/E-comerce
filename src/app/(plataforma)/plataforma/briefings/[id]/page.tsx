@@ -6,6 +6,7 @@ import { requirePlatformPage } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import BriefDeliveryPanel, { type DeliveryFile } from "@/components/plataforma/BriefDeliveryPanel";
 import ProjectStageControl from "@/components/plataforma/ProjectStageControl";
+import ContratacaoPanel, { type ContratacaoInfo } from "@/components/plataforma/ContratacaoPanel";
 import { BRIEF_LABEL, whatsappLink, type BriefKind } from "@/lib/briefing/schema";
 
 export const metadata: Metadata = { title: "Entrega do pedido", robots: { index: false, follow: false } };
@@ -22,14 +23,67 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
     .maybeSingle();
   if (!brief) notFound();
   const { data: files } = await service.from("brief_files").select("id, kind, url, media_type, name").eq("brief_id", id).order("created_at");
-  const { data: project } = await service.from("service_projects").select("id, status, current_version, production_version").eq("legacy_brief_id", id).maybeSingle();
+  const projectQuery = await service
+    .from("service_projects")
+    .select("id, kind, status, current_version, production_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, client_decision_note")
+    .eq("legacy_brief_id", id)
+    .maybeSingle();
+  // Migration 038 pendente: volta às colunas antigas sem quebrar o painel.
+  const project = projectQuery.error
+    ? (await service.from("service_projects").select("id, kind, status, current_version, production_version").eq("legacy_brief_id", id).maybeSingle()).data
+    : projectQuery.data;
+  let contratacao: ContratacaoInfo | null = null;
+  if (project) {
+    const [{ data: subscription }, { data: payments }] = await Promise.all([
+      service
+        .from("service_subscriptions")
+        .select("id, status, monthly_amount_cents, first_month_amount_cents, first_month_paid_at, next_charge_at, pix_automatico_status, consent_at")
+        .eq("project_id", project.id)
+        .maybeSingle(),
+      service
+        .from("service_payments")
+        .select("id, kind, amount_cents, status, paid_at")
+        .eq("project_id", project.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    contratacao = {
+      projectId: project.id,
+      kind: project.kind,
+      packageAmountCents: ((project as Record<string, unknown>).package_amount_cents as never) ?? null,
+      quoteNote: ((project as Record<string, unknown>).quote_note as never) ?? null,
+      deliveryUrl: ((project as Record<string, unknown>).delivery_url as never) ?? null,
+      deliveryOgImageUrl: ((project as Record<string, unknown>).delivery_og_image_url as never) ?? null,
+      deliveryNote: ((project as Record<string, unknown>).delivery_note as never) ?? null,
+      clientDecision: ((project as Record<string, unknown>).client_decision as never) ?? null,
+      clientDecisionNote: ((project as Record<string, unknown>).client_decision_note as never) ?? null,
+      subscription: subscription
+        ? {
+            id: subscription.id,
+            status: subscription.status,
+            monthlyAmountCents: subscription.monthly_amount_cents,
+            firstMonthAmountCents: subscription.first_month_amount_cents,
+            firstMonthPaidAt: subscription.first_month_paid_at,
+            nextChargeAt: subscription.next_charge_at,
+            pixAutomaticoStatus: subscription.pix_automatico_status,
+            consentAt: subscription.consent_at,
+          }
+        : null,
+      payments: (payments ?? []).map((pay) => ({
+        id: pay.id,
+        kind: pay.kind,
+        amountCents: pay.amount_cents,
+        status: pay.status,
+        paidAt: pay.paid_at,
+      })),
+    };
+  }
   const entregas = (files ?? []).filter((f) => f.kind === "entrega") as DeliveryFile[];
   const refs = (files ?? []).filter((f) => f.kind === "referencia") as DeliveryFile[];
 
   return (
     <section className="py-10">
       <Container className="max-w-3xl">
-        <Link href="/plataforma/briefings" className="text-sm font-semibold text-navy hover:underline">← Pedidos de serviço</Link>
+        <Link href="/plataforma/briefings" className="text-sm font-semibold text-navy hover:underline">← Painel de briefings</Link>
         <h1 className="mt-3 text-2xl font-semibold text-ink">{BRIEF_LABEL[brief.kind as BriefKind] ?? brief.kind} · {brief.name}{brief.business ? ` (${brief.business})` : ""}</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Pedido de {new Date(brief.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}{brief.deadline ? ` · prazo: ${brief.deadline}` : ""} ·{" "}
@@ -52,6 +106,12 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
         {project && (
           <div className="mt-6">
             <ProjectStageControl projectId={project.id} stage={project.status} currentVersion={project.current_version} productionVersion={project.production_version} />
+          </div>
+        )}
+
+        {contratacao && (
+          <div className="mt-6">
+            <ContratacaoPanel info={contratacao} />
           </div>
         )}
 

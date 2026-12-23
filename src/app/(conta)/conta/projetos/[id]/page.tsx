@@ -9,14 +9,14 @@ import { FORMULARIOS, PROJECT_LABEL, type BriefingData, type ProjectKind } from 
 export const metadata: Metadata = { title: "Briefing do projeto", robots: { index: false, follow: false } };
 
 const ETAPA: Record<string, string> = {
-  briefing: "Briefing enviado",
+  briefing: "Em análise",
   producao: "Em produção",
-  aprovacao: "Aguardando sua aprovação",
-  publicado: "Publicado",
+  aprovacao: "Pronto para conferir",
+  publicado: "Pronto / publicado",
   encerrado: "Encerrado",
 };
 
-const VOLTA: Record<ProjectKind, string> = { site: "/conta/sites", imagens: "/conta/imagens", videos: "/conta/videos" };
+const VOLTA: Record<ProjectKind, string> = { loja: "/conta/lojas", site: "/conta/sites", imagens: "/conta/imagens", videos: "/conta/videos" };
 
 export default async function ProjetoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string; novo?: string; versao?: string }> }) {
   const { id } = await params;
@@ -53,6 +53,14 @@ export default async function ProjetoPage({ params, searchParams }: { params: Pr
       </div>
 
       {sp.novo && <p role="status" className="rounded-xl border border-status-success/40 bg-status-success-bg p-4 text-sm text-ink">Pedido enviado! Este é o briefing do seu projeto: ele fica salvo e você pode atualizá-lo quando quiser.</p>}
+      {project.status !== "encerrado" && (
+        <p className="rounded-xl border border-ciano/40 bg-navy-deep p-4 text-sm text-white">
+          Pagamento e entrega ficam no card do pedido.{" "}
+          <Link href={`/conta/projetos/${id}/pagamento`} className="font-semibold text-ciano underline">
+            Abrir pagamento da contratação
+          </Link>
+        </p>
+      )}
       {sp.versao && <p role="status" className="rounded-xl border border-status-success/40 bg-status-success-bg p-4 text-sm text-ink">Briefing atualizado: agora na versão {sp.versao}. As versões anteriores continuam guardadas.</p>}
 
       {editing ? (

@@ -1,9 +1,19 @@
 import { test, expect } from "@playwright/test";
 
-test("a home da plataforma abre e mostra o convite para criar loja", async ({ page }) => {
+test("a home da plataforma é a vitrine de serviços com 90% OFF", async ({ page }) => {
   await page.goto("/inicio-plataforma");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("vender online");
-  await expect(page.getByRole("link", { name: /primeiro mês grátis/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("construídos pela Vecorion");
+  await expect(page.getByText(/90% OFF no primeiro mês/i).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /criar minha loja/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Loja Vecorion" })).toBeVisible();
+});
+
+test("página de vendas da loja virtual mostra preço e leva ao briefing", async ({ page }) => {
+  await page.goto("/servicos/loja-virtual");
+  await expect(page.getByText(/R\$\s*8,99/).first()).toBeVisible();
+  await expect(page.getByText(/89,90/).first()).toBeVisible();
+  await page.getByRole("link", { name: /começar minha loja/i }).first().click();
+  await expect(page).toHaveURL(/\/pedido\/loja/);
 });
 
 test("a página de entrada mostra e-mail e senha", async ({ page }) => {

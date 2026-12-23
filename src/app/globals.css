@@ -176,3 +176,86 @@ h1, h2, h3, h4 {
 .animate-float-glow {
   animation: floatGlow 5s ease-in-out infinite;
 }
+
+/* ---------------------------------------------------------------------------
+   Motion dark tech (Etapa 2 — 23/12/2026): entrada ao rolar, órbitas do hero,
+   brilho que percorre o card de preço e grade animada. Tudo é neutralizado
+   pelo bloco prefers-reduced-motion no topo deste arquivo; o componente
+   Reveal também não esconde nada para quem pede menos movimento.
+--------------------------------------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+}
+
+@keyframes orbitSpin {
+  to { transform: rotate(360deg); }
+}
+.orbit-spin {
+  transform-origin: center;
+  animation: orbitSpin 55s linear infinite;
+}
+.orbit-spin-reverse {
+  transform-origin: center;
+  animation: orbitSpin 85s linear infinite reverse;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.5); }
+}
+.animate-pulse-dot {
+  animation: pulseDot 2.4s ease-in-out infinite;
+}
+
+/* Brilho ciano que atravessa o card (preço/CTA) de tempos em tempos. */
+.shine-tech {
+  position: relative;
+  overflow: hidden;
+}
+.shine-tech::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(34, 211, 238, 0.16) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shineSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes shineSweep {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+/* Texto com gradiente ciano animado para destaques do hero. */
+.texto-gradiente-tech {
+  background: linear-gradient(90deg, #22d3ee, #7dd3fc, #22d3ee);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientMove 6s ease-in-out infinite;
+}
+@keyframes gradientMove {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Card de serviço sobre fundo escuro: borda que acende e glow no hover. */
+.card-dark-tech {
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+.card-dark-tech:hover {
+  transform: translateY(-5px);
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow: 0 22px 50px -20px rgba(34, 211, 238, 0.45);
+}

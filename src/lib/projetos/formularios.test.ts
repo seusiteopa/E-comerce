@@ -5,14 +5,16 @@ const site = {
   empresa: "Padaria Boa", segmento: "Alimentação", descricao: "Padaria de bairro", objetivo: "Mostrar os produtos e receber pedidos",
   paginas: ["Início", "Contato"], whatsapp: "(19) 99189-2801",
 };
-const imagens = { empresa: "Studio X", segmento: "Beleza", objetivo: "Divulgar promoções", onde_usar: ["Instagram"], formatos: ["Story 9:16"], whatsapp: "19991892801" };
-const videos = { empresa: "Studio X", segmento: "Beleza", objetivo: "Vídeo institucional", plataformas: ["TikTok"], duracao: "30 segundos", formato: "9:16 (vertical)", mensagem: "Beleza que cuida", whatsapp: "19991892801" };
+const imagens = { empresa: "Studio X", segmento: "Beleza", objetivo: "Divulgar promoções", onde_usar: ["Instagram"], quantidade: "10 posts", formatos: ["Story 9:16"], whatsapp: "19991892801" };
+const videos = { empresa: "Studio X", segmento: "Beleza", objetivo: "Vídeo institucional", plataformas: ["TikTok"], quantidade: "3 vídeos", duracao: "30 segundos", formato: "9:16 (vertical)", mensagem: "Beleza que cuida", whatsapp: "19991892801" };
+const loja = { empresa: "Loja Boa", segmento: "Eletrônicos", descricao: "Eletrônicos para casa", tipo_produto: "Produtos físicos", produtos: "Luminária, fita LED", whatsapp: "19991892801" };
 
 describe("briefings separados", () => {
   it("cada serviço aceita o próprio briefing", () => {
     expect(briefingSchemaFor("site").safeParse(site).success).toBe(true);
     expect(briefingSchemaFor("imagens").safeParse(imagens).success).toBe(true);
     expect(briefingSchemaFor("videos").safeParse(videos).success).toBe(true);
+    expect(briefingSchemaFor("loja").safeParse(loja).success).toBe(true);
   });
   it("não mistura campos: site não tem formato de vídeo e vídeo não tem páginas", () => {
     const siteNames = fieldsOf("site").map((f) => f.name);
@@ -30,6 +32,11 @@ describe("briefings separados", () => {
     expect(briefingSchemaFor("site").safeParse({ ...site, whatsapp: "123" }).success).toBe(false);
     expect(briefingSchemaFor("site").safeParse({ ...site, empresa: "" }).success).toBe(false);
     expect(briefingSchemaFor("site").safeParse({ ...site, paginas: [] }).success).toBe(false);
+  });
+  it("loja exige tipo de produto e produtos iniciais", () => {
+    expect(briefingSchemaFor("loja").safeParse({ ...loja, tipo_produto: "" }).success).toBe(false);
+    expect(briefingSchemaFor("loja").safeParse({ ...loja, produtos: "" }).success).toBe(false);
+    expect(fieldsOf("loja").map((f) => f.name)).not.toContain("paginas");
   });
   it("recusa opção fora da lista", () => {
     expect(briefingSchemaFor("videos").safeParse({ ...videos, formato: "4:3" }).success).toBe(false);

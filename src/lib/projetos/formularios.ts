@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { normalizeWhatsapp } from "@/lib/briefing/schema";
 
-export type ProjectKind = "site" | "imagens" | "videos";
-export const PROJECT_KINDS: ProjectKind[] = ["site", "imagens", "videos"];
+export type ProjectKind = "loja" | "site" | "imagens" | "videos";
+export const PROJECT_KINDS: ProjectKind[] = ["loja", "site", "imagens", "videos"];
 
 export const PROJECT_LABEL: Record<ProjectKind, string> = {
+  loja: "Loja virtual",
   site: "Site",
   imagens: "Imagens",
   videos: "Vídeos",
@@ -31,6 +32,34 @@ const multi = (name: string, label: string, options: string[], extra: Partial<Fi
 const ESTILOS = ["Moderno", "Minimalista", "Elegante e premium", "Colorido e ousado", "Clássico", "Divertido", "Outro"];
 
 export const FORMULARIOS: Record<ProjectKind, Section[]> = {
+  loja: [
+    { title: "Sobre a loja", fields: [
+      text("empresa", "Nome da loja", { required: true }),
+      text("segmento", "O que você vende", { required: true, placeholder: "Ex.: roupas, eletrônicos, doces, e-books" }),
+      area("descricao", "Descrição da loja", { required: true, help: "O que a loja vende e para quem. Esse texto ajuda a montar a vitrine." }),
+      pick("tipo_produto", "Tipo de produto", ["Produtos físicos", "Produtos digitais", "Físicos e digitais", "Restaurante / delivery"], { required: true }),
+      text("publico", "Público-alvo"),
+    ] },
+    { title: "Produtos e venda", fields: [
+      area("produtos", "Produtos que vão entrar primeiro", { required: true, help: "Liste os principais produtos, com preço se já souber." }),
+      multi("categorias", "Categorias da loja", ["Eletrônicos", "Roupas e acessórios", "Beleza", "Casa", "Alimentos", "E-books e cursos", "Serviços", "Outras"]),
+      pick("entrega", "Como o cliente recebe", ["Envio pelos Correios/transportadora", "Entrega local", "Retirada no local", "Entrega digital (download)", "Ainda não sei"]),
+      pick("estoque", "Você já tem os produtos?", ["Sim, tenho estoque", "Vou comprar conforme vender", "São produtos digitais", "Ainda estou decidindo"]),
+    ] },
+    { title: "Visual", fields: [
+      text("cores", "Cores e identidade visual", { placeholder: "Ex.: preto e ciano, conforme a logomarca" }),
+      pick("estilo", "Estilo desejado", ESTILOS),
+      area("referencias", "Referências visuais", { help: "Links de lojas que você gosta. Imagens de referência você anexa mais abaixo." }),
+    ] },
+    { title: "Contato", fields: [
+      text("whatsapp", "WhatsApp (com DDD)", { required: true, placeholder: "(19) 99999-9999" }),
+      text("email_contato", "E-mail de contato"),
+      text("endereco", "Endereço (se tiver loja física)"),
+      text("redes_sociais", "Redes sociais", { placeholder: "Links ou @ do Instagram, Facebook etc." }),
+      text("dominio", "Domínio próprio, se já tiver", { placeholder: "Ex.: minhaloja.com.br" }),
+    ] },
+    { title: "Observações", fields: [area("observacoes", "Observações adicionais")] },
+  ],
   site: [
     { title: "Sobre a empresa", fields: [
       text("empresa", "Nome da empresa", { required: true }),
@@ -68,6 +97,7 @@ export const FORMULARIOS: Record<ProjectKind, Section[]> = {
       text("segmento", "Segmento", { required: true }),
       area("objetivo", "Objetivo das imagens", { required: true }),
       multi("onde_usar", "Onde serão utilizadas", ["Instagram", "Facebook", "WhatsApp", "Site", "Anúncios", "Impresso", "Outro"], { required: true }),
+      text("quantidade", "Quantas imagens você precisa?", { required: true, placeholder: "Ex.: 10 posts + 5 stories", help: "A quantidade define o valor do pacote fechado." }),
       text("publico", "Público-alvo"),
     ] },
     { title: "Visual", fields: [
@@ -95,6 +125,7 @@ export const FORMULARIOS: Record<ProjectKind, Section[]> = {
       text("segmento", "Segmento", { required: true }),
       area("objetivo", "Objetivo do vídeo", { required: true }),
       multi("plataformas", "Onde será publicado", ["Instagram", "TikTok", "YouTube", "Facebook", "WhatsApp", "Site", "Anúncios"], { required: true }),
+      text("quantidade", "Quantos vídeos você precisa?", { required: true, placeholder: "Ex.: 3 vídeos", help: "A quantidade define o valor do pacote fechado." }),
       text("publico", "Público-alvo"),
     ] },
     { title: "Formato", fields: [

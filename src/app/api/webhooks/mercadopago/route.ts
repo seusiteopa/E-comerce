@@ -106,11 +106,22 @@ export async function POST(request: NextRequest) {
     };
     const mappedStatus = statusMap[payment.status] ?? "pendente";
 
-    // O pedido precisa pertencer à loja do webhook — impede que o aviso de uma loja mexa em pedido de outra.
-    const { data: orderRow } = await supabase.from("orders").select("store_id").eq("id", payment.externalReference).maybeSingle();
-    if (!orderRow || orderRow.store_id !== store.id) {
-      logger.warn("Pedido não pertence à loja do webhook — ignorado", { integration: "mercadopago", paymentId, storeId: store.id });
+    // Cobranças da própria plataforma (mensalidade de loja e contratação de
+    // serviço) não são pedidos de loja: tratadas antes da checagem de pedido,
+    // senão o aviso era ignorado e o pagamento nunca baixava.
+    const isPlatformCharge =
+      payment.externalReference.startsWith("fatura:") || payment.externalReference.startsWith("servico:");
+    if (isPlatformCharge && !store.is_platform_owned) {
+      logger.warn("Cobrança da plataforma em webhook de outra loja — ignorado", { integration: "mercadopago", paymentId });
       return NextResponse.json({ received: true }, { status: 200 });
+    }
+    if (!isPlatformCharge) {
+      // O pedido precisa pertencer à loja do webhook — impede que o aviso de uma loja mexa em pedido de outra.
+      const { data: orderRow } = await supabase.from("orders").select("store_id").eq("id", payment.externalReference).maybeSingle();
+      if (!orderRow || orderRow.store_id !== store.id) {
+        logger.warn("Pedido não pertence à loja do webhook — ignorado", { integration: "mercadopago", paymentId, storeId: store.id });
+        return NextResponse.json({ received: true }, { status: 200 });
+      }
     }
 
     // Idempotência por (pagamento + status): o Mercado Pago reenvia o MESMO id de pagamento
@@ -132,6 +143,9 @@ export async function POST(request: NextRequest) {
     if (payment.externalReference.startsWith("fatura:")) {
       const { applyInvoicePayment } = await import("@/lib/billing/invoice-service");
       await applyInvoicePayment(payment.externalReference, mappedStatus);
+    } else if (payment.externalReference.startsWith("servico:")) {
+      const { applyServicePayment } = await import("@/lib/billing/servico-pagamento");
+      await applyServicePayment(payment.externalReference.slice("servico:".length), mappedStatus);
     } else {
       await applyPaymentStatusUpdate(payment.externalReference, mappedStatus);
     }

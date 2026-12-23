@@ -6,7 +6,7 @@ import { registerReferral } from "@/lib/store/referral";
 import { requireAuthenticatedProfile, UnauthorizedError } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
-import { monthlyFeeFromEnv } from "@/lib/integrations/mercadopago/subscription";
+import { PRECO_LOJA_CENTS } from "@/data/servicos";
 import { storeOrigin } from "@/lib/store/urls";
 import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
@@ -35,7 +35,7 @@ const createStoreSchema = z.object({
 
 export interface CreateStoreResult {
   storeUrl: string;
-  /** Quando o plano é mensalidade: endereço no Mercado Pago para autorizar as cobranças (1º mês grátis). */
+  /** Endereço de autorização da mensalidade, quando houver (Pix Automático pendente de ativação). */
   authorizationUrl: string | null;
   subscriptionFailed: boolean;
 }
@@ -71,10 +71,6 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) return actionError("Sua conta precisa ter um e-mail para criar a loja.");
 
-  if (d.plan === "mensalidade" && !monthlyFeeFromEnv()) {
-    return actionError("O plano de mensalidade ainda não está disponível. Escolha a comissão por venda.");
-  }
-
   const service = createSupabaseServiceClient();
 
   // limite simples contra abuso: até 3 lojas por pessoa
@@ -102,15 +98,14 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
     return actionError("Não foi possível criar a loja agora. Tente novamente.");
   }
 
-  const fee = monthlyFeeFromEnv();
   const results = await Promise.all([
     service.from("store_members").insert({ store_id: store.id, user_id: profile.id, role: "dono" }),
     service.from("store_billing").insert({
       store_id: store.id,
       plan: d.plan,
       commission_bps: 0,
-      monthly_fee_cents: d.plan === "mensalidade" && fee ? Math.round(fee * 100) : null,
-      // Primeiro mês grátis, sem cartão: a loja já funciona; a cobrança do 2º mês chega por Pix.
+      monthly_fee_cents: d.plan === "mensalidade" ? PRECO_LOJA_CENTS : null,
+      // Loja liberada no cadastro; a assinatura é R$ 89,90/mês com 1º mês R$ 8,99 (90% OFF) na contratação.
       subscription_status: d.plan === "mensalidade" ? "em_teste" : undefined,
       payer_email: user.email,
     }),

@@ -8,9 +8,9 @@ import { PROJECT_KINDS, type ProjectKind } from "@/lib/projetos/formularios";
 export const metadata: Metadata = { title: "O que você quer criar? — Vecorion" };
 
 const OPCOES = [
-  { href: "/criar-loja", titulo: "Criar loja", texto: "Loja virtual completa, com catálogo, pagamento por Pix e cartão, painel de gestão e controle de pedidos.", icon: Store },
-  { href: "/pedido/site", titulo: "Criar site", texto: "Site institucional sob medida, com as páginas, o visual e os textos da sua empresa.", icon: Globe },
-  { href: "/pedido/criativos", titulo: "Criar imagens e vídeos", texto: "Imagens, banners e vídeos para redes sociais, anúncios e campanhas da sua marca.", icon: ImageIcon },
+  { href: "/servicos/loja-virtual", titulo: "Loja virtual", texto: "Loja completa com catálogo, Pix e painel de gestão. R$ 89,90/mês, 1º mês R$ 8,99 (90% OFF).", icon: Store },
+  { href: "/servicos/site", titulo: "Site personalizado", texto: "Site sob medida com as páginas, o visual e os textos da sua empresa. R$ 29,90/mês, 1º mês R$ 2,99 (90% OFF).", icon: Globe },
+  { href: "/servicos/imagens-videos", titulo: "Imagens e vídeos", texto: "Pacote fechado conforme o briefing, sem mensalidade, para redes sociais, anúncios e campanhas.", icon: ImageIcon },
 ];
 
 export default async function PedidoPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
@@ -23,7 +23,7 @@ export default async function PedidoPage({ searchParams }: { searchParams: Promi
       <Container className="max-w-3xl">
         <p className="font-mono-label text-xs uppercase text-navy">Novo pedido</p>
         <h1 className="mt-2 text-3xl font-semibold text-ink">O que você quer criar?</h1>
-        <p className="mt-2 text-sm text-ink-soft">Escolha o serviço. Cada um tem um briefing próprio, com as perguntas certas.</p>
+        <p className="mt-2 text-sm text-ink-soft">Escolha o serviço para ver preço e detalhes. Cada um tem um briefing próprio, com as perguntas certas.</p>
         <div className="mt-8 grid gap-4">
           {OPCOES.map((o) => {
             const Icon = o.icon;

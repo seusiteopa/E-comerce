@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { setProjectStageAction } from "@/actions/plataforma/projeto-etapa";
 
 const STAGES: [string, string][] = [
-  ["briefing", "Briefing recebido"],
+  ["briefing", "Em análise"],
   ["producao", "Em produção"],
-  ["aprovacao", "Aguardando aprovação do cliente"],
-  ["publicado", "Publicado / entregue"],
+  ["aprovacao", "Pronto para o cliente conferir"],
+  ["publicado", "Pronto / publicado"],
   ["encerrado", "Encerrado"],
 ];
 

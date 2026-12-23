@@ -43,9 +43,9 @@ export default async function ContaHomePage() {
         <p className="mt-1 text-sm text-ink-soft">Conte o que você quer e acompanhe a entrega por aqui.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/criar-loja" className="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">Criar uma loja</Link>
-          <Link href="/pedido?tipo=site" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um site</Link>
-          <Link href="/pedido?tipo=imagens" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir imagens</Link>
-          <Link href="/pedido?tipo=videos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um vídeo</Link>
+          <Link href="/servicos/site" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um site</Link>
+          <Link href="/servicos/imagens-videos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir imagens</Link>
+          <Link href="/servicos/imagens-videos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um vídeo</Link>
         </div>
       </div>
     </div>

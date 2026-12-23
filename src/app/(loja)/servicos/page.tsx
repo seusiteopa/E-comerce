@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/servicos" },
 };
 
-/** Índice de serviços da plataforma. As páginas de vendas próprias entram na Etapa 2/3. */
+/** Índice de serviços: loja, site e imagens/vídeos já têm página de vendas própria (Etapa 2). */
 export default async function ServicosPage() {
   const store = await getCurrentStore();
   const lojaHref = store.is_platform_owned ? `/lojas/${store.slug}` : "/produtos";
@@ -72,7 +72,7 @@ export default async function ServicosPage() {
       <section className="bg-surface py-12 sm:py-16">
         <Container>
           <h2 className="text-2xl font-semibold text-ink">Como funciona a contratação</h2>
-          <ol className="mt-8 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-8 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {fluxoContratacao.map((passo, index) => (
               <li key={passo.titulo} className="rounded-2xl border border-line bg-paper p-5">
                 <span className="font-mono-label text-xs uppercase text-navy">Passo {index + 1}</span>

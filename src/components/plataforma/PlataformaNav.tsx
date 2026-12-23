@@ -7,7 +7,7 @@ const ITEMS = [
   { href: "/plataforma", label: "Resumo" },
   { href: "/plataforma/clientes", label: "Clientes e lojas" },
   { href: "/plataforma/cobrancas", label: "Cobranças" },
-  { href: "/plataforma/briefings", label: "Pedidos de serviço" },
+  { href: "/plataforma/briefings", label: "Painel de briefings" },
   { href: "/plataforma/pedidos", label: "Pedidos das lojas" },
   { href: "/plataforma/sites", label: "Sites" },
   { href: "/plataforma/parceiros", label: "Agências" },

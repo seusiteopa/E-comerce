@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import CopyLinkButton from "@/components/conta/CopyLinkButton";
+import MeusPedidosServico from "@/components/conta/MeusPedidosServico";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -23,7 +24,9 @@ export default async function MinhasLojasPage() {
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
 
   return (
-    <Container className="py-10">
+    <Container className="flex flex-col gap-10 py-10">
+      <MeusPedidosServico kind="loja" />
+      <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold text-ink">Minhas lojas</h1>
         <Link href="/criar-loja" className="rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white hover:opacity-90">
@@ -81,6 +84,7 @@ export default async function MinhasLojasPage() {
           })}
         </ul>
       )}
+      </div>
     </Container>
   );
 }

@@ -1,9 +1,10 @@
 import { z } from "zod";
 
-export const BRIEF_KINDS = ["site", "imagens", "videos"] as const;
+export const BRIEF_KINDS = ["loja", "site", "imagens", "videos"] as const;
 export type BriefKind = (typeof BRIEF_KINDS)[number];
 
 export const BRIEF_LABEL: Record<BriefKind, string> = {
+  loja: "Loja virtual",
   site: "Site personalizado",
   imagens: "Imagens e banners",
   videos: "Vídeos",

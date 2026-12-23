@@ -99,6 +99,11 @@ export async function createProjectAction(input: { kind: string; data: unknown; 
     if (filesError) logger.warn("Projeto criado, mas os arquivos não foram salvos", { error: filesError.message });
   }
 
+  // Assinatura da contratação (loja/site): nasce aguardando o Pix do 1º mês
+  // com 90% OFF. Imagens/vídeos são pacote fechado, sem assinatura.
+  const { ensureServiceSubscription } = await import("@/lib/billing/servico-pagamento");
+  await ensureServiceSubscription({ userId: profile.id, projectId: project.id, kind: kind.data, payerEmail: user?.email ?? null }).catch(() => null);
+
   await notifyPlatformOwner({ title: "Novo pedido de serviço", body: `${PROJECT_LABEL[kind.data]} de ${title}`, url: `/plataforma/briefings/${legacy.id}` });
   revalidatePath("/conta", "layout");
   return actionSuccess({ projectId: project.id });

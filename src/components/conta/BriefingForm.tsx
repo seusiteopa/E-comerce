@@ -9,6 +9,7 @@ import { BRIEF_KINDS, BRIEF_LABEL, type BriefKind } from "@/lib/briefing/schema"
 const inputClass = "mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-navy";
 
 const descriptionHint: Record<BriefKind, string> = {
+  loja: "Conte o que a loja vai vender, os produtos iniciais e como o cliente recebe.",
   site: "Conte o que o site precisa ter: páginas, o que você vende ou divulga, cores e estilo.",
   imagens: "Conte quais imagens ou banners você precisa, onde vão ser usados e que texto devem ter.",
   videos: "Conte o que o vídeo precisa mostrar, onde vai ser publicado e a duração aproximada.",

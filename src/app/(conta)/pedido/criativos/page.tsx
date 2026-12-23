@@ -9,7 +9,7 @@ export default function CriativosPage() {
   return (
     <section className="py-16 sm:py-20">
       <Container className="max-w-3xl">
-        <Link href="/pedido" className="text-sm font-semibold text-navy hover:underline">← Voltar</Link>
+        <Link href="/servicos/imagens-videos" className="text-sm font-semibold text-navy hover:underline">← Voltar</Link>
         <h1 className="mt-4 text-3xl font-semibold text-ink">Imagens ou vídeos?</h1>
         <p className="mt-2 text-sm text-ink-soft">São briefings separados: escolha o que você precisa agora.</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

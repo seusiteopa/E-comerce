@@ -91,10 +91,10 @@ export async function proxy(request: NextRequest) {
     return rewritten;
   }
 
-  // Home no endereço da plataforma: mostra a página da plataforma.
+  // Home no endereço da plataforma: vitrine de serviços (Etapa 2), sem sair do endereço raiz.
   if (pathname === "/") {
     if (isPlatformRootHost(host)) {
-      return NextResponse.rewrite(new URL("/plataforma-home", request.url), { request: { headers: sanitizedHeaders(request) } });
+      return NextResponse.rewrite(new URL("/inicio-plataforma", request.url), { request: { headers: sanitizedHeaders(request) } });
     }
     return NextResponse.next({ request: { headers: sanitizedHeaders(request) } });
   }
