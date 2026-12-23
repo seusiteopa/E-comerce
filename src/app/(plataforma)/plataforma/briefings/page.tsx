@@ -94,6 +94,7 @@ export default async function PlataformaBriefingsPage({ searchParams }: { search
     playStoreStatus: app.play_store_status,
     playStoreUrl: app.play_store_url,
     playStorePago: Boolean(app.play_store_paid_at),
+    targetPath: app.target_path,
   }));
   const [dominiosLojas, dominiosSites] = await Promise.all([
     service.from("stores").select("id, name, custom_domain_requested, custom_domain_status").not("custom_domain_requested", "is", null).neq("custom_domain_status", "ativo"),

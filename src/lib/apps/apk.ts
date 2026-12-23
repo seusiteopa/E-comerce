@@ -30,14 +30,20 @@ export function pacoteApk(params: {
   nome: string;
   origem: string;
   iconUrl?: string | null;
+  /** Destino real do app (/lojas/<slug> ou /sites/<slug>): o TWA abre nele, em tela cheia. */
+  targetPath?: string | null;
 }): PacoteApk {
   const origem = params.origem.replace(/\/$/, "");
+  const loja = params.targetPath?.match(/^\/lojas\/([a-z0-9-]+)/)?.[1];
   return {
     packageId: packageIdDoApp(params.slug),
     appName: params.nome,
-    manifestUrl: `${origem}/pwa/app/${params.slug}/manifest.webmanifest`,
-    startUrl: `${origem}/app/${params.slug}`,
-    scope: `${origem}/app/${params.slug}`,
+    // Loja: manifest da própria loja (escopo /lojas/<slug>, coerente com o conteúdo).
+    manifestUrl: loja
+      ? `${origem}/pwa/loja/${loja}/manifest.webmanifest`
+      : `${origem}/pwa/app/${params.slug}/manifest.webmanifest`,
+    startUrl: params.targetPath ? `${origem}${params.targetPath}` : `${origem}/app/${params.slug}`,
+    scope: params.targetPath ? `${origem}${params.targetPath}` : `${origem}/app/${params.slug}`,
     iconUrl: params.iconUrl ?? null,
     themeColor: "#173F82",
     backgroundColor: "#0A0E17",

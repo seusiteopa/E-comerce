@@ -126,7 +126,7 @@ export async function setDomainStatusAction(input: {
     input.acao === "ativar"
       ? { custom_domain: row.custom_domain_requested, custom_domain_status: "ativo" }
       : input.acao === "recusar"
-        ? { custom_domain_status: "recusado" }
+        ? { custom_domain_status: "recusado", custom_domain_requested: null }
         : { custom_domain_status: "aguardando_configuracao" };
   if (table === "service_projects") patch.updated_at = new Date().toISOString();
   const { error } = await service.from(table).update(patch).eq("id", id);
@@ -150,7 +150,7 @@ export async function aprovarEGerarApkAction(
   const service = createSupabaseServiceClient();
   const { data: app } = await service
     .from("client_apps")
-    .select("id, slug, name, icon_url, apk_status")
+    .select("id, slug, name, icon_url, apk_status, target_path")
     .eq("id", appId)
     .maybeSingle();
   if (!app) return actionError("Aplicativo não encontrado.");
@@ -172,7 +172,7 @@ export async function aprovarEGerarApkAction(
 
   try {
     const { pacoteApk } = await import("@/lib/apps/apk");
-    const pacote = pacoteApk({ slug: app.slug, nome: app.name, origem, iconUrl: app.icon_url });
+    const pacote = pacoteApk({ slug: app.slug, nome: app.name, origem, iconUrl: app.icon_url, targetPath: app.target_path });
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (process.env.APK_BUILDER_TOKEN) headers.authorization = `Bearer ${process.env.APK_BUILDER_TOKEN}`;
     const res = await fetch(builderUrl, {

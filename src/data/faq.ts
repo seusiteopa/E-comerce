@@ -89,7 +89,7 @@ export const faqItems: FaqItem[] = [
     topic: "Serviços e assinaturas",
     question: "Minha loja ou site pode virar aplicativo?",
     answer:
-      "Pode. No card da loja ou do site, em \u201cTransformar em aplicativo\u201d, você acrescenta uma assinatura mensal adicional por loja/site (90% OFF no primeiro mês) e ganha um aplicativo instalável no celular, com ícone e nome próprios, em tela cheia. Dá para pedir o APK para baixar direto pelo navegador e, opcionalmente, a publicação na Play Store com taxa única à parte. A Loja Vecorion já funciona como aplicativo e serve de modelo.",
+      "Pode. No card da loja ou do site, em \u201cTransformar em aplicativo\u201d, você ganha um aplicativo instalável no celular, gratuito por enquanto, com ícone e nome próprios, em tela cheia. Dá para pedir o APK para baixar direto pelo navegador e, opcionalmente, a publicação na Play Store com taxa única à parte. A Loja Vecorion já funciona como aplicativo e serve de modelo.",
   },
   {
     topic: "Serviços e assinaturas",

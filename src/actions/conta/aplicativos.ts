@@ -294,7 +294,7 @@ export async function solicitarApkAction(appId: string): Promise<ActionResult> {
   if (!idSchema.safeParse(appId).success) return actionError("Dados inválidos.");
   const profile = await profileOrNull();
   if (!profile) return actionError("Entre na sua conta para continuar.");
-  const app = await meuApp(profile.id, appId);
+  const app = await meuAppOuAdmin(profile.id, appId);
   if (!app) return actionError("Aplicativo não encontrado.");
   if (app.apk_status === "pronto" && app.apk_url) return actionSuccess(undefined);
   if (app.apk_status === "solicitado" || app.apk_status === "em_geracao") return actionSuccess(undefined);

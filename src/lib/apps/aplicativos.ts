@@ -151,7 +151,7 @@ export function manifestAppCliente(params: {
       ? [
           { src: params.iconUrl, sizes: "192x192", type: "image/png", purpose: "any" },
           { src: params.iconUrl, sizes: "512x512", type: "image/png", purpose: "any" },
-          ...ICONES_VECORION.slice(-2),
+          { src: params.iconUrl, sizes: "512x512", type: "image/png", purpose: "maskable" },
         ]
       : ICONES_VECORION,
   };

@@ -19,6 +19,7 @@ export interface PedidoApp {
   playStoreStatus: string;
   playStoreUrl: string | null;
   playStorePago: boolean;
+  targetPath?: string | null;
 }
 
 export interface PedidoDominio {
@@ -52,7 +53,7 @@ function LinhaApp({ pedido }: { pedido: PedidoApp }) {
   }
 
   function baixarConfig() {
-    const pacote = pacoteApk({ slug: pedido.slug, nome: pedido.name, origem: window.location.origin });
+    const pacote = pacoteApk({ slug: pedido.slug, nome: pedido.name, origem: window.location.origin, targetPath: pedido.targetPath });
     const blob = new Blob([JSON.stringify(configBubblewrap(pacote), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
