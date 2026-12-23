@@ -136,7 +136,7 @@ function OrganizationJsonLd({ store, origin }: { store: CurrentStore; origin: st
         name: store.name,
         url: origin,
         logo: store.logo_url ?? `${origin}/brand/vecorion-icone-navy-transparente.png`,
-        ...(store.is_platform_owned ? { sameAs: [contact.instagram] } : {}),
+        ...(store.is_platform_owned ? { sameAs: [contact.instagram, contact.instagramFabricio, contact.youtube] } : {}),
       },
       {
         "@type": "WebSite",

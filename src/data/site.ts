@@ -18,6 +18,8 @@ export const contact = {
   email: "contato@vecorion.com.br",
   phone: "(19) 99189-2801",
   instagram: "https://instagram.com/vecorion",
+  instagramFabricio: "https://instagram.com/fabricio.fm1",
+  youtube: "https://youtube.com/@Fabricioopa",
 };
 
 // Navegação principal sem categorias: categoria vazia/legado não entra no menu.
