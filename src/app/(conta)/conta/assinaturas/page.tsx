@@ -106,7 +106,7 @@ export default async function MinhasAssinaturasPage() {
                 <h2 className="text-lg font-semibold text-ink">{a.label || titulo}</h2>
                 <p className="text-xs text-ink-soft">
                   {titulo}
-                  {store && <> · <Link href={`/lojas/${store.slug}`} className="font-semibold text-navy underline">/lojas/{store.slug}</Link></>}
+                  {store && <> · <Link href={`/lojas/${store.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline">/lojas/{store.slug}</Link></>}
                   {a.origin === "legado" && " · loja já existente, assinatura unificada sem cobrança retroativa"}
                 </p>
               </div>

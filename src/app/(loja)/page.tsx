@@ -44,7 +44,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   ]);
   const settings = await getSiteSettings();
   const store = await getCurrentStore();
-  const featured = featuredRows.map(mapToProduct);
+  // Sem produto marcado como destaque a seção some e o banner secundário
+  // encosta no principal (era o caso da Loja Vecorion). Na loja da
+  // plataforma, os primeiros produtos da vitrine viram os destaques para
+  // manter: banner principal → destaques → banner secundário → catálogo.
+  const featured = (
+    featuredRows.length > 0 ? featuredRows : store.is_platform_owned ? allRows.slice(0, 8) : []
+  ).map(mapToProduct);
   const all = allRows.map(mapToProduct);
 
   // Loja Vecorion (modelo): banner principal, destaques, secundários, catálogo.

@@ -4,7 +4,7 @@ import { Smartphone, Store } from "lucide-react";
 import InstalarAppButton from "@/components/conta/InstalarAppButton";
 import IconeAppEditor from "@/components/conta/IconeAppEditor";
 import { requireAuthenticatedProfile } from "@/lib/auth";
-import { formatarReais, primeiroMesCents } from "@/data/servicos";
+import { formatarReais } from "@/data/servicos";
 import { getPrecosApp } from "@/lib/billing/precos-servicos";
 import { APP_ESTADO_LABEL, APK_STATUS_LABEL, PLAY_STORE_STATUS_LABEL } from "@/lib/apps/aplicativos";
 import { listMyApps } from "@/lib/apps/aplicativos-service";
@@ -45,21 +45,16 @@ export default async function ContaAppsPage() {
           A nossa loja já é um aplicativo instalável — é o modelo do que a sua loja ou site pode virar.
           Abra a loja e toque em instalar para ver como fica no celular.
         </p>
-        <Link
-          href="/lojas/vecorion"
-          className="mt-4 inline-block rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90"
-        >
-          Abrir a Loja Vecorion
-        </Link>
+        <div className="mt-4">
+          <InstalarAppButton nome="Loja Vecorion" href="/lojas/vecorion" claro />
+        </div>
       </div>
 
       <div>
         <h2 className="text-xl font-semibold text-ink">Aplicativos das minhas lojas e sites</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          {precos.mensalCents
-            ? `Transformar uma loja ou site em aplicativo custa ${formatarReais(precos.mensalCents)}/mês por loja/site (1º mês ${formatarReais(primeiroMesCents(precos.mensalCents))} com 90% OFF), como assinatura adicional.`
-            : "O valor mensal do aplicativo ainda está a definir — você já pode registrar o pedido no card da loja/site e nada é cobrado."}{" "}
-          O botão fica no card de cada loja e de cada site.
+          Transformar uma loja ou site em aplicativo é <strong>grátis por enquanto</strong>. O botão fica no card
+          de cada loja e de cada site; depois de transformar, baixe/instale pelo botão grande aqui ou no card.
         </p>
 
         {apps.length === 0 ? (
@@ -107,10 +102,8 @@ export default async function ContaAppsPage() {
                   {PLAY_STORE_STATUS_LABEL[app.play_store_status] ?? app.play_store_status}
                 </p>
                 <IconeAppEditor appId={app.id} nome={app.name} iconUrl={app.icon_url} />
+                <InstalarAppButton nome={app.name} href={`/app/${app.slug}`} claro />
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/app/${app.slug}`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90">
-                    Abrir / instalar
-                  </Link>
                   {app.apk_status === "pronto" && app.apk_url && (
                     <a href={app.apk_url} download className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
                       Baixar APK

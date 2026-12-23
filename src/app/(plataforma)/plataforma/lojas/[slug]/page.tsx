@@ -73,7 +73,7 @@ export default async function PlataformaLojaPage({ params }: { params: Promise<{
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={`/lojas/${store.slug}`} className="rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white hover:opacity-90">
+        <Link href={`/lojas/${store.slug}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-navy px-5 py-3 text-sm font-semibold text-white hover:opacity-90">
           Abrir a loja
         </Link>
         <Link href={`/lojas/${store.slug}/admin`} className="rounded-xl border border-navy px-5 py-3 text-sm font-semibold text-navy hover:bg-navy hover:text-white">

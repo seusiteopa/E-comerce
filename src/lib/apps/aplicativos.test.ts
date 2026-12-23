@@ -16,6 +16,7 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
     const m = manifestSistema();
     expect(m.name).toBe("Vecorion");
     expect(m.start_url).toBe("/conta");
+    expect(m.scope).toBe("/conta"); // loja nunca dentro do app do sistema
     expect(m.display).toBe("standalone");
     expect(m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable")).toBe(true);
     expect(m.shortcuts?.map((s) => s.url)).toContain("/conta/assinaturas");
@@ -25,6 +26,7 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
     const m = manifestLoja({ slug: "vecorion", nome: "Loja Vecorion", logoUrl: null });
     expect(m.name).toBe("Loja Vecorion");
     expect(m.start_url).toBe("/lojas/vecorion");
+    expect(m.scope).toBe("/lojas/vecorion");
     expect(m.id).toBe("/lojas/vecorion");
     expect(m.id).not.toBe(manifestSistema().id);
   });
@@ -32,6 +34,7 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
   it("app do cliente usa ícone/nome da loja ou site dele", () => {
     const m = manifestAppCliente({ slug: "minha-loja-ab12", nome: "Minha Loja", iconUrl: "https://x/logo.png" });
     expect(m.start_url).toBe("/app/minha-loja-ab12");
+    expect(m.scope).toBe("/app/minha-loja-ab12");
     expect(m.icons[0].src).toBe("https://x/logo.png");
     expect(nomeCurtoApp("Doces da Marga Confeitaria")).toBe("Doces");
   });
@@ -39,8 +42,9 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
 
 describe("estado do aplicativo segue a assinatura (régua da Etapa 4)", () => {
   const hoje = "2026-12-23";
-  it("sem assinatura = valor a definir, nada cobrado e app não liberado", () => {
-    expect(estadoDoApp(null, hoje)).toBe("aguardando_valor");
+  it("sem assinatura = gratuito por enquanto, ativo e liberado para instalar", () => {
+    expect(estadoDoApp(null, hoje)).toBe("ativo");
+    expect(appLiberado(estadoDoApp(null, hoje))).toBe(true);
     expect(appLiberado("aguardando_valor")).toBe(false);
   });
   it("aguardando 1º mês, ativo, atrasado, suspenso e cancelado", () => {

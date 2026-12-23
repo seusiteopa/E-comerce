@@ -56,13 +56,13 @@ export default async function AppClientePage({ params }: { params: Promise<{ slu
                   A mensalidade do aplicativo está atrasada. Pague em Minhas assinaturas para não suspender.
                 </p>
               )}
+              <InstalarAppButton nome={app.name} />
               <a
                 href={app.target_path}
-                className="rounded-full bg-ciano px-8 py-3.5 text-base font-bold text-navy-deep transition hover:-translate-y-0.5 hover:opacity-90"
+                className="rounded-full border border-white/30 px-8 py-3 text-base font-semibold text-white transition hover:bg-white/10"
               >
-                Abrir {app.name}
+                Abrir {app.name} sem instalar
               </a>
-              <InstalarAppButton nome={app.name} />
               {app.apk_status === "pronto" && app.apk_url && (
                 <a href={app.apk_url} download className="text-sm font-semibold text-ciano underline">
                   Baixar o APK (Android, direto pelo navegador)

@@ -2,10 +2,10 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { manifestLoja } from "@/lib/apps/aplicativos";
 
 /**
- * App da loja (Etapa 5): a Loja Vecorion é o modelo instalável; a loja do
- * cliente só ganha manifest instalável quando ele assina o aplicativo
- * ("Transformar em aplicativo") e a assinatura está ativa. Sem assinatura,
- * 404 — visitante continua comprando na web, sem app grátis.
+ * App da loja (Etapa 5): manifest instalável de qualquer loja ativa,
+ * inclusive a Loja Vecorion (modelo) e sem assinatura — o aplicativo é
+ * gratuito por enquanto (decisão 23/12/2026), então nunca 404 por falta
+ * de assinatura. Só loja inexistente/encerrada responde 404.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

@@ -106,7 +106,8 @@ export default async function MinhasLojasPage() {
                   <Link href={`/lojas/${store.slug}/admin`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
                     Painel
                   </Link>
-                  <Link href={publicPath} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
+                  {/* Vitrine abre fora: loja nunca dentro do app do sistema */}
+                  <Link href={publicPath} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
                     Ver vitrine
                   </Link>
                   <CopyLinkButton url={publicUrl} />

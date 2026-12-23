@@ -168,15 +168,17 @@ export const APP_ESTADO_LABEL: Record<AppEstado, string> = {
 };
 
 /**
- * Estado do aplicativo derivado da assinatura dele (mesma régua da Etapa 4):
- * sem assinatura = valor ainda a definir; suspensa/atrasada segue a régua.
+ * Estado do aplicativo derivado da assinatura dele (mesma régua da Etapa 4).
+ * Sem assinatura = aplicativo gratuito por enquanto (decisão 23/12/2026):
+ * ativo e liberado para baixar/instalar, nada cobrado. Quando a cobrança
+ * voltar, quem transformar ganha assinatura e segue a régua de atraso.
  */
 export function estadoDoApp(
   assinatura: AssinaturaDatas | null | undefined,
   today: string,
   opts: { suspendAfterDays?: number } = {}
 ): AppEstado {
-  if (!assinatura) return "aguardando_valor";
+  if (!assinatura) return "ativo"; // gratuito por enquanto
   const status = statusAssinatura(assinatura, today, opts);
   if (status === "aguardando_pagamento") return "aguardando_pagamento";
   if (status === "atrasada") return "atrasado";

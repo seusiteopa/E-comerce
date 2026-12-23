@@ -16,10 +16,9 @@ import { storeBasePath } from "@/lib/store/base-path";
 // toda requisição de toda página da loja.
 
 /**
- * App da loja (Etapa 5): a Loja Vecorion é o modelo instalável e a loja do
- * cliente ganha o manifest quando assina o aplicativo. Sem assinatura o
- * manifest responde 404 e nada é oferecido para instalar — a compra do
- * visitante continua na web.
+ * App da loja (Etapa 5): toda loja ativa aponta para o manifest dela
+ * (gratuito por enquanto, sem assinatura) para poder baixar/instalar o
+ * aplicativo pelo navegador. A compra do visitante continua na web.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const store = await getCurrentStore();

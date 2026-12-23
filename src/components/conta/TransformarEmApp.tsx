@@ -13,7 +13,8 @@ import {
 import { checkServicePaymentAction, type PixContratacao } from "@/actions/conta/servico-pagamento";
 import PagarAssinatura from "@/components/conta/PagarAssinatura";
 import IconeAppEditor from "@/components/conta/IconeAppEditor";
-import { formatarReais, primeiroMesCents } from "@/data/servicos";
+import InstalarAppButton from "@/components/conta/InstalarAppButton";
+import { formatarReais } from "@/data/servicos";
 import {
   APP_ESTADO_LABEL,
   APK_STATUS_LABEL,
@@ -117,8 +118,7 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
           <h3 className="mt-1 text-lg font-semibold">Transformar em aplicativo</h3>
           <p className="mt-1 max-w-xl text-sm text-white/80">
             {nome} vira um aplicativo instalável no celular, com ícone e nome próprios, em tela cheia.
-            É <strong className="text-ciano">mais uma assinatura mensal</strong> por {tipo}, separada da assinatura
-            da {tipo} — quem tem mais de uma {tipo} pode assinar o app de cada uma que quiser.
+            <strong className="text-ciano"> Grátis por enquanto</strong> — sem mensalidade do aplicativo neste momento.
           </p>
         </div>
         {app && (
@@ -129,19 +129,8 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
       </div>
 
       <p className="text-sm">
-        {mensalCents ? (
-          <>
-            <strong className="text-ciano">
-              1º mês {formatarReais(primeiroMesCents(mensalCents))} (90% OFF)
-            </strong>{" "}
-            · depois {formatarReais(mensalCents)}/mês no Pix Automático, na aba Minhas assinaturas.
-          </>
-        ) : (
-          <>
-            <strong className="text-ciano">Valor a definir</strong> — falar com a Vecorion. Você já pode registrar o
-            pedido do aplicativo e nada é cobrado enquanto o valor não for definido.
-          </>
-        )}
+        <strong className="text-ciano">Gratuito por enquanto</strong> — toque em transformar e depois no botão
+        grande de baixar / instalar. Nada é cobrado pelo aplicativo neste momento.
       </p>
 
       {!app && (
@@ -152,9 +141,7 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
             onClick={() =>
               run(
                 () => transformarEmAppAction({ storeId, projectId }),
-                mensalCents
-                  ? "Aplicativo registrado. Pague o 1º mês com 90% OFF para ativar."
-                  : "Pedido registrado. Quando a Vecorion definir o valor, ele aparece aqui com 90% OFF no 1º mês."
+                "Aplicativo criado e ativo. Agora toque no botão grande Baixar / instalar aplicativo."
               )
             }
             className={btnPrimario}
@@ -208,14 +195,14 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
 
       {app && appAtivo && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/app/${app.slug}`} className={btnPrimario}>
-              <Smartphone size={16} aria-hidden="true" /> Abrir / instalar o aplicativo
-            </Link>
-            <Link href="/conta/assinaturas" className={btnSecundario}>
-              Assinatura do app
-            </Link>
-          </div>
+          <InstalarAppButton nome={nome} href={`/app/${app.slug}`} />
+          {app.assinatura && (
+            <div>
+              <Link href="/conta/assinaturas" className={btnSecundario}>
+                Assinatura do app
+              </Link>
+            </div>
+          )}
 
           {/* APK para baixar direto pelo navegador, sem Play Store */}
           <div className="rounded-2xl bg-white/5 p-4">
