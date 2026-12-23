@@ -10,9 +10,10 @@ import PedidosAplicativos, { type PedidoApp, type PedidoDominio } from "@/compon
 import { APP_ESTADO_LABEL } from "@/lib/apps/aplicativos";
 import { comEstado, CLIENT_APP_SELECT, type ClientAppRow } from "@/lib/apps/aplicativos-service";
 
-export const metadata: Metadata = { title: "Painel de briefings", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Pedidos de serviços", robots: { index: false, follow: false } };
 
-export default async function PlataformaBriefingsPage() {
+export default async function PlataformaBriefingsPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
+  const { tipo } = await searchParams;
   await requirePlatformPage();
   const service = createSupabaseServiceClient();
   const { data } = await service
@@ -50,7 +51,7 @@ export default async function PlataformaBriefingsPage() {
     };
   };
 
-  const briefs: BriefRow[] = (data ?? []).map((b) => ({
+  const briefs: BriefRow[] = (data ?? []).filter((b) => !tipo || b.kind === tipo).map((b) => ({
     id: b.id,
     kindLabel: BRIEF_LABEL[b.kind as BriefKind] ?? b.kind,
     name: b.name,
@@ -106,7 +107,7 @@ export default async function PlataformaBriefingsPage() {
     <section className="py-10">
       <Container>
         <p className="text-xs font-semibold uppercase tracking-wide text-navy">Plataforma</p>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">Painel de briefings</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">Pedidos de serviços</h1>
         <p className="mt-2 text-sm text-ink-soft">Briefings de todos os serviços (loja, site, imagens, vídeos, redes sociais, anúncios, robô e curso), com pagamento, assinatura e etapa de cada cliente. {novos} novo(s).</p>
         <div className="mt-8">
           <PrecosConfiguraveis precos={await getPrecosConfigurados()} precosApp={await getPrecosApp()} />
