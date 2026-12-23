@@ -125,7 +125,7 @@ jobs:
             isChromeOSOnly: false,
             isMetaQuest: false,
             fullScopeUrl: process.env.START_URL,
-            minSdkVersion: 19,
+            minSdkVersion: 24,
             orientation: "portrait",
             fingerprints: [],
             additionalTrustedOrigins: [],
@@ -159,7 +159,7 @@ jobs:
 
       - name: Compilar o APK (Bubblewrap)
         working-directory: apk-build
-        run: bubblewrap build --skipPwaValidation
+        run: yes | bubblewrap build --skipPwaValidation
 
       - name: Publicar o APK em Release e avisar o sistema
         working-directory: apk-build
