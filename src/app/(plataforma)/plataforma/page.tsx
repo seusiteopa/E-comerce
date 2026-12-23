@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Painel da plataforma — Vecorion", 
 const subscriptionLabel: Record<string, string> = {
   sem_assinatura: "—",
   pendente: "Sem assinatura por cartão",
-  em_teste: "Mês grátis",
+  em_teste: "Período inicial (legado)",
   ativa: "Ativa",
   pausada: "Pausada (MP)",
   cancelada: "Cancelada",

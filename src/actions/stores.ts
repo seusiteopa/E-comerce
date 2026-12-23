@@ -138,5 +138,8 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
   const { recordPlatformEvent } = await import("@/lib/analytics/record");
   await recordPlatformEvent({ event: "criacao", userId: profile.id, storeId: store.id, metadata: { kind: "loja", origem: "cadastro_loja" } });
   if (parsed.data.referralCode) await registerReferral(store.id, parsed.data.referralCode).catch(() => undefined);
+  // Loja nova de cliente com agência autorizada já nasce na carteira dela (Etapa 6).
+  const { sincronizarAcessoAgenciaCliente } = await import("@/lib/partners/carteira");
+  await sincronizarAcessoAgenciaCliente(profile.id).catch(() => undefined);
   return actionSuccess({ storeUrl: "/conta/assinaturas", authorizationUrl, subscriptionFailed });
 }

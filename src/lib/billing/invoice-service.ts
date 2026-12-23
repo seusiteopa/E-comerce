@@ -4,6 +4,7 @@ import { createPixPayment } from "@/lib/integrations/mercadopago";
 import { sendTransactionalEmail } from "@/lib/integrations/email";
 import { logger } from "@/lib/logger";
 import { addMonths, daysBetween, discountedAmountCents } from "@/lib/billing/invoices";
+import { PRECO_LOJA_CENTS } from "@/data/servicos";
 
 const REFERENCE_PREFIX = "fatura:";
 const CREATE_DAYS_BEFORE = 5;
@@ -23,7 +24,7 @@ export async function ensureUpcomingInvoice(storeId: string): Promise<string | n
   if ((invoices ?? []).some((i) => i.status === "aberta")) return null;
 
   const last = invoices?.[0];
-  // Primeira cobrança: o mês seguinte ao início da loja (o primeiro mês é grátis).
+  // Primeira cobrança legada: o mês seguinte ao início da loja (assinaturas novas pagam o 1º mês com 90% OFF).
   const dueDate = last ? addMonths(last.due_date, 1) : addMonths(todayIso(), 1);
   if (daysBetween(todayIso(), dueDate) > CREATE_DAYS_BEFORE) return null;
 
@@ -35,7 +36,7 @@ export async function ensureUpcomingInvoice(storeId: string): Promise<string | n
       period_start: periodStart,
       due_date: dueDate,
       // Desconto de indicação entra no valor desta cobrança, uma única vez.
-      amount_cents: discountedAmountCents(billing.monthly_fee_cents ?? 9000, billing.referral_discount_pct ?? 0),
+      amount_cents: discountedAmountCents(billing.monthly_fee_cents ?? PRECO_LOJA_CENTS, billing.referral_discount_pct ?? 0),
       kind: "mensalidade",
     })
     .select("id")

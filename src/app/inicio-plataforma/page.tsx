@@ -51,7 +51,7 @@ export default async function InicioPlataformaPage() {
         </div>
       </header>
 
-      <main>
+      <main id="conteudo-principal">
         {/* Hero */}
         <section className="dark-tech">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20 lg:grid-cols-[1.15fr_0.85fr]">

@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: `${pagina.nome} — Vecorion`,
       description: pagina.chamada,
       url: `/servicos/${pagina.slug}`,
+      images: [{ url: "/plataforma/og-image", width: 1200, height: 630, alt: "Vecorion" }],
     },
   };
 }

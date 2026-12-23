@@ -54,7 +54,7 @@ export default function CardAuthorizationForm({ monthlyFeeLabel }: { monthlyFeeL
           identificationNumber: cpf.replace(/\D/g, ""),
         });
         const result = await authorizeCardSubscriptionAction({ cardToken: token.id });
-        setMessage(result.success ? "Mensalidade autorizada. Seu primeiro mês é grátis." : result.error);
+        setMessage(result.success ? "Mensalidade autorizada. Confira os valores e o próximo vencimento em Minhas assinaturas." : result.error);
       } catch {
         setMessage("Não foi possível validar o cartão. Confira os dados e tente de novo.");
       }
@@ -66,7 +66,7 @@ export default function CardAuthorizationForm({ monthlyFeeLabel }: { monthlyFeeL
       <Script src="https://sdk.mercadopago.com/js/v2" onLoad={() => setSdkReady(true)} />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          Autorize o cartão para a mensalidade de {monthlyFeeLabel}. O primeiro mês é grátis; as cobranças seguintes são feitas automaticamente.
+          Autorize o cartão para a mensalidade de {monthlyFeeLabel}. As cobranças seguem os valores da sua assinatura (90% OFF no primeiro mês das assinaturas novas) e ficam registradas em Minhas assinaturas.
         </p>
         <div>
           <label htmlFor="card_number" className="text-sm font-medium text-ink">Número do cartão</label>

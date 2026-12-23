@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Loja — Painel da plataforma", robo
 const subscriptionLabel: Record<string, string> = {
   sem_assinatura: "—",
   pendente: "Aguardando autorização",
-  em_teste: "Mês grátis",
+  em_teste: "Período inicial (legado)",
   ativa: "Ativa",
   pausada: "Pausada (MP)",
   cancelada: "Cancelada",

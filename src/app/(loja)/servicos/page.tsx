@@ -10,6 +10,13 @@ export const metadata: Metadata = {
   description:
     "Serviços da Vecorion: loja virtual, site personalizado, imagens e vídeos, redes sociais, gestão de anúncios, curso e robô Instagram + WhatsApp. Assinaturas com 90% OFF no primeiro mês.",
   alternates: { canonical: "/servicos" },
+  openGraph: {
+    title: "Serviços Vecorion — loja, site, redes sociais, anúncios e mais",
+    description:
+      "Assinaturas com 90% OFF no primeiro mês: loja virtual, site personalizado, redes sociais, gestão de anúncios, curso, aplicativo e robô Instagram + WhatsApp.",
+    url: "/servicos",
+    images: [{ url: "/plataforma/og-image", width: 1200, height: 630, alt: "Vecorion" }],
+  },
 };
 
 /** Índice de serviços: todos têm página de vendas própria (Etapas 2 e 3). */

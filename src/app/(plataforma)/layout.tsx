@@ -9,7 +9,7 @@ export default async function PlataformaLayout({ children }: { children: React.R
     <>
       <PlataformaNav />
       <PlataformaAlertas />
-      {children}
+      <main id="conteudo-principal">{children}</main>
     </>
   );
 }

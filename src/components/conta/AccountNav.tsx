@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield, Share2, Megaphone, Bot, GraduationCap, CreditCard, BarChart3, Smartphone } from "lucide-react";
+import { Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield, Share2, Megaphone, Bot, GraduationCap, CreditCard, BarChart3, Smartphone, Users } from "lucide-react";
 
 // Área do cliente completa (Etapa 4): Lojas, Sites, Cursos, Imagens,
 // Vídeos, Redes Sociais, Anúncios, Robô, Compras/Downloads, Assinaturas
@@ -20,6 +20,7 @@ const base = [
   { href: "/conta/apps", label: "Aplicativos", icon: Smartphone },
   { href: "/conta/assinaturas", label: "Assinaturas", icon: CreditCard },
   { href: "/conta/analytics", label: "Dados e visitas", icon: BarChart3 },
+  { href: "/conta/agencia", label: "Minha agência", icon: Users },
   { href: "/conta/dados", label: "Dados da conta", icon: User },
 ];
 
