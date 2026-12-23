@@ -118,6 +118,13 @@ export async function runBillingRoutine(): Promise<{ stores: number; created: nu
       await sendDueReminder(inv.id);
     }
   }
+  // Etapa 4: régua de cobrança das assinaturas (só age se ligada no painel).
+  const { runReguaRoutine } = await import("@/lib/billing/regua-service");
+  const regua = await runReguaRoutine().catch((error) => {
+    logger.warn("Régua de cobrança falhou", { error: error instanceof Error ? error.message : String(error) });
+    return { ativa: false, avisos: 0, suspensas: 0 };
+  });
+  logger.info("Rotina de cobrança: régua", { ...regua });
   return { stores: stores?.length ?? 0, created };
 }
 

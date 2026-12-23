@@ -13,6 +13,9 @@ import "./globals.css";
 import { CartProvider } from "@/lib/cart-context";
 import { siteConfig, contact } from "@/data/site";
 import PwaManager from "@/components/PwaManager";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { ga4MeasurementValido } from "@/lib/analytics/eventos";
 import { getSiteSettings } from "@/lib/data/site-settings";
 import { getActiveBanners } from "@/lib/data/banners";
 import { getCurrentStore, getRequestOrigin, type CurrentStore } from "@/lib/store/current";
@@ -146,6 +149,20 @@ function OrganizationJsonLd({ store, origin }: { store: CurrentStore; origin: st
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [store, origin] = await Promise.all([getCurrentStore(), getRequestOrigin()]);
+  // GA4 da loja atual (ID configurável no painel) ou da plataforma (env).
+  // Tolerante à migration 040 pendente: sem a coluna, usa só o env.
+  let ga4MeasurementId: string | null = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() || null;
+  try {
+    const { data } = await createSupabaseServiceClient()
+      .from("stores")
+      .select("ga4_measurement_id")
+      .eq("id", store.id)
+      .maybeSingle();
+    if (data?.ga4_measurement_id) ga4MeasurementId = data.ga4_measurement_id;
+  } catch {
+    // sem GA4 configurado ainda
+  }
+  if (!ga4MeasurementValido(ga4MeasurementId)) ga4MeasurementId = null;
   return (
     <html lang="pt-BR">
       <body className="antialiased">
@@ -157,6 +174,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <OrganizationJsonLd store={store} origin={origin} />
         <PwaManager />
+        <AnalyticsTracker ga4MeasurementId={ga4MeasurementId} />
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

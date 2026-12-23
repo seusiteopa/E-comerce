@@ -67,6 +67,8 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
     return actionError("Não foi possível criar sua conta. Verifique os dados e tente novamente.");
   }
 
+  const { recordPlatformEvent } = await import("@/lib/analytics/record");
+  await recordPlatformEvent({ event: "cadastro", userId: data.user?.id ?? null, path: "/cadastro" });
   return actionSuccess(undefined);
 }
 
@@ -99,6 +101,8 @@ export async function loginAction(formData: FormData): Promise<ActionResult<{ is
     supabase.from("platform_admins").select("user_id").eq("user_id", data.user.id).maybeSingle(),
   ]);
 
+  const { recordPlatformEvent } = await import("@/lib/analytics/record");
+  await recordPlatformEvent({ event: "login", userId: data.user.id, storeId: store.id, path: "/login" });
   return actionSuccess({ isAdmin: Boolean(member || platformAdmin) });
 }
 

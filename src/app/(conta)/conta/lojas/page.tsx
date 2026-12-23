@@ -5,6 +5,10 @@ import CopyLinkButton from "@/components/conta/CopyLinkButton";
 import MeusPedidosServico from "@/components/conta/MeusPedidosServico";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { formatarReais } from "@/data/servicos";
+import { ASSINATURA_STATUS_LABEL } from "@/lib/billing/contratacao";
+import { statusAssinatura } from "@/lib/billing/assinaturas";
+import { listMySubscriptions } from "@/lib/billing/assinaturas-service";
 
 export const metadata: Metadata = { title: "Minhas lojas — Vecorion", robots: { index: false, follow: false } };
 
@@ -22,6 +26,10 @@ export default async function MinhasLojasPage() {
     .filter((m): m is { role: string; store: { id: string; slug: string; name: string; status: string; logo_url: string | null } } => Boolean(m.store));
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
+  // Assinatura vinculada de cada loja (Etapa 4), garantindo a das antigas.
+  const assinaturas = await listMySubscriptions(profile.id, null);
+  const assinaturaDaLoja = new Map(assinaturas.filter((a) => a.store_id).map((a) => [a.store_id as string, a]));
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <Container className="flex flex-col gap-10 py-10">
@@ -62,6 +70,19 @@ export default async function MinhasLojasPage() {
                   </div>
                 </div>
                 <p className="break-all text-xs text-ink-soft">{publicUrl}</p>
+                {(() => {
+                  const a = assinaturaDaLoja.get(store.id);
+                  if (!a) return null;
+                  const exibido = statusAssinatura(a, today);
+                  return (
+                    <p className="rounded-xl bg-paper px-3 py-2 text-xs text-ink">
+                      Assinatura: <strong>{ASSINATURA_STATUS_LABEL[exibido] ?? exibido}</strong> · {formatarReais(a.monthly_amount_cents)}/mês
+                      {a.next_charge_at && exibido !== "cancelada" ? ` · próxima cobrança em ${new Date(`${a.next_charge_at}T12:00:00Z`).toLocaleDateString("pt-BR")}` : ""}
+                      {" "}· <Link href="/conta/assinaturas" className="font-semibold text-navy underline">ver/pagar</Link>
+                      {" "}· <Link href="/conta/analytics" className="font-semibold text-navy underline">dados e visitas</Link>
+                    </p>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/lojas/${store.slug}/admin`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
                     Painel

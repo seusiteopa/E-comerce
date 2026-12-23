@@ -54,10 +54,15 @@ export default function CreateStoreForm({ rootDomain, referralCode, needsCpf = f
       <div className="mt-8 flex flex-col gap-3 text-sm text-ink">
         <p role="status" className="font-semibold">Loja criada!</p>
         {done.subscriptionFailed && (
-          <p>Não conseguimos iniciar a mensalidade agora. Sem problema: autorize depois em &quot;Pagamentos e plano&quot; no painel.</p>
+          <p>Não conseguimos registrar a assinatura agora. Sem problema: ela aparece em &quot;Minhas assinaturas&quot; na sua conta.</p>
         )}
-        <p>Entre no painel da sua loja (você vai precisar fazer login de novo nesse endereço) e conecte o seu Mercado Pago para receber pagamentos.</p>
-        <a href={done.storeUrl} className="font-semibold text-navy underline">Abrir o painel da minha loja</a>
+        <p>
+          Sua loja já está criada e o painel liberado para montar. Para ativar a assinatura, pague o 1º mês com
+          90% OFF em &quot;Minhas assinaturas&quot; e autorize o Pix Automático no valor normal a partir do 2º mês.
+          Depois conecte o seu Mercado Pago no painel da loja para receber as vendas.
+        </p>
+        <a href={done.storeUrl} className="font-semibold text-navy underline">Pagar o 1º mês com 90% OFF</a>
+        <a href="/conta/lojas" className="font-semibold text-navy underline">Ver minhas lojas</a>
       </div>
     );
   }

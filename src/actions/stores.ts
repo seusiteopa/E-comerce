@@ -7,7 +7,6 @@ import { requireAuthenticatedProfile, UnauthorizedError } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { PRECO_LOJA_CENTS } from "@/data/servicos";
-import { storeOrigin } from "@/lib/store/urls";
 import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
 import { notifyPlatformOwner } from "@/lib/push/send";
@@ -40,7 +39,13 @@ export interface CreateStoreResult {
   subscriptionFailed: boolean;
 }
 
-/** Cadastro de loja nova: cria a loja, o dono e o plano. A loja nasce liberada; a mensalidade é cobrada depois, por Pix. */
+/**
+ * Cadastro de loja nova (Etapa 4 — unificado com a assinatura): cria a
+ * loja, o dono, o plano e a assinatura em service_subscriptions, igual à
+ * contratação pelo briefing. O painel nasce liberado para montar a loja;
+ * o 1º mês com 90% OFF é pago em /conta/assinaturas (Pix + consentimento
+ * do Pix Automático) e a régua cuida dos avisos/suspensão se não pagar.
+ */
 export async function createStoreAction(input: unknown): Promise<ActionResult<CreateStoreResult>> {
   const parsed = createStoreSchema.safeParse(input);
   if (!parsed.success) return actionError(parsed.error.issues[0]?.message ?? "Confira os dados da loja.");
@@ -105,8 +110,9 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
       plan: d.plan,
       commission_bps: 0,
       monthly_fee_cents: d.plan === "mensalidade" ? PRECO_LOJA_CENTS : null,
-      // Loja liberada no cadastro; a assinatura é R$ 89,90/mês com 1º mês R$ 8,99 (90% OFF) na contratação.
-      subscription_status: d.plan === "mensalidade" ? "em_teste" : undefined,
+      // Assinatura R$ 89,90/mês com 1º mês R$ 8,99 (90% OFF): aguardando o
+      // Pix do 1º mês em /conta/assinaturas; painel liberado para montar.
+      subscription_status: d.plan === "mensalidade" ? "pendente" : undefined,
       payer_email: user.email,
     }),
     service.from("store_payment_connections").insert({ store_id: store.id, status: "desconectado" }),
@@ -119,12 +125,18 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
     return actionError("Não foi possível criar a loja agora. Tente novamente.");
   }
 
-  const origin = await storeOrigin(store);
   const authorizationUrl: string | null = null;
-  const subscriptionFailed = false;
+  // Assinatura unificada: mesma tabela/fluxo da contratação pelo briefing.
+  const { ensureStoreSubscription } = await import("@/lib/billing/assinaturas-service");
+  const subscriptionId = await ensureStoreSubscription({
+    userId: profile.id, storeId: store.id, storeName: store.name, payerEmail: user.email, nova: true,
+  }).catch(() => null);
+  const subscriptionFailed = !subscriptionId;
 
   logger.info("Loja criada", { storeId: store.id, slug: store.slug, plan: d.plan });
   await notifyPlatformOwner({ title: "Loja nova criada", body: store.name, url: `/plataforma/lojas/${store.slug}` });
+  const { recordPlatformEvent } = await import("@/lib/analytics/record");
+  await recordPlatformEvent({ event: "criacao", userId: profile.id, storeId: store.id, metadata: { kind: "loja", origem: "cadastro_loja" } });
   if (parsed.data.referralCode) await registerReferral(store.id, parsed.data.referralCode).catch(() => undefined);
-  return actionSuccess({ storeUrl: `${origin}/admin/pagamentos`, authorizationUrl, subscriptionFailed });
+  return actionSuccess({ storeUrl: "/conta/assinaturas", authorizationUrl, subscriptionFailed });
 }

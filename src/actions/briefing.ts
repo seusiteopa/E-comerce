@@ -45,5 +45,7 @@ export async function createServiceBriefAction(input: unknown): Promise<ActionRe
     return actionError("Não foi possível enviar o pedido agora. Tente novamente.");
   }
   await notifyPlatformOwner({ title: "Novo pedido de serviço", body: `${BRIEF_LABEL[d.kind]} de ${d.name}`, url: "/plataforma/briefings" });
+  const { recordPlatformEvent } = await import("@/lib/analytics/record");
+  await recordPlatformEvent({ event: "briefing", userId: profile.id, metadata: { kind: d.kind } });
   return actionSuccess(undefined);
 }

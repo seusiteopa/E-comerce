@@ -106,6 +106,9 @@ export async function createProjectAction(input: { kind: string; data: unknown; 
   await ensureServiceSubscription({ userId: profile.id, projectId: project.id, kind: kind.data, payerEmail: user?.email ?? null, briefingData: data as Record<string, unknown> }).catch(() => null);
 
   await notifyPlatformOwner({ title: "Novo pedido de serviço", body: `${PROJECT_LABEL[kind.data]} de ${title}`, url: `/plataforma/briefings/${legacy.id}` });
+  const { recordPlatformEvent } = await import("@/lib/analytics/record");
+  await recordPlatformEvent({ event: "briefing", userId: profile.id, projectId: project.id, metadata: { kind: kind.data } });
+  await recordPlatformEvent({ event: "criacao", userId: profile.id, projectId: project.id, metadata: { kind: kind.data } });
   revalidatePath("/conta", "layout");
   return actionSuccess({ projectId: project.id });
 }

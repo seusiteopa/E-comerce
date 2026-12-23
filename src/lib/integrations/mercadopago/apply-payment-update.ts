@@ -75,6 +75,16 @@ export async function applyPaymentStatusUpdate(
     } catch {
       // a venda já está confirmada; a fidelidade é tentada de novo na próxima compra
     }
+    // Funil/aba de dados: compra paga (uma vez só, mesmo com webhook repetido).
+    if (!wasApproved) {
+      const { recordPlatformEvent } = await import("@/lib/analytics/record");
+      await recordPlatformEvent({
+        event: "compra",
+        userId: order.profile_id ?? null,
+        storeId: order.store_id,
+        metadata: { total_cents: Math.round(Number(order.total) * 100) },
+      }).catch(() => undefined);
+    }
     // Aviso de pedido pago para os aparelhos da loja. Não bloqueia o pedido se falhar.
     const { sendStorePush } = await import("@/lib/push/send");
     await sendStorePush(order.store_id, {

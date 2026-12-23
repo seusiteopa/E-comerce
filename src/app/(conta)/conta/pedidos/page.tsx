@@ -7,6 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { groupOrderLines } from "@/lib/pedidos/agrupar";
+import { generateDigitalDownloadLink } from "@/lib/integrations/storage/digital-delivery";
 
 /** Loja de cursos vende itens digitais, mas o cliente vê esses itens na seção de cursos. */
 function storeTypeOf(order: { stores?: unknown }): string | null {
@@ -14,7 +15,7 @@ function storeTypeOf(order: { stores?: unknown }): string | null {
   return st?.store_type ?? null;
 }
 
-export const metadata: Metadata = { title: "Meus Pedidos" };
+export const metadata: Metadata = { title: "Compras e downloads", robots: { index: false, follow: false } };
 
 export default async function PedidosPage() {
   const profile = await requireAuthenticatedProfile();
@@ -22,9 +23,20 @@ export default async function PedidosPage() {
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("*, payments(status), order_items(product_name_snapshot, product_type_snapshot, quantity, unit_price_snapshot, products(slug)), stores(store_type)")
+    .select("*, payments(status), order_items(product_id, product_name_snapshot, product_type_snapshot, quantity, unit_price_snapshot, products(slug)), stores(store_type)")
     .eq("profile_id", profile.id)
     .order("created_at", { ascending: false });
+
+  const downloadLinks = new Map<string, string>();
+  for (const order of orders ?? []) {
+    if (order.status !== "pago") continue;
+    for (const item of order.order_items ?? []) {
+      if (item.product_type_snapshot === "digital" && item.product_id && !downloadLinks.has(item.product_id)) {
+        const link = await generateDigitalDownloadLink(item.product_id).catch(() => null);
+        if (link) downloadLinks.set(item.product_id, link);
+      }
+    }
+  }
 
   if (!orders || orders.length === 0) {
     return (
@@ -38,7 +50,8 @@ export default async function PedidosPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-ink">Meus Pedidos</h1>
+      <h1 className="text-2xl font-semibold text-ink">Compras e downloads</h1>
+      <p className="mt-1 text-sm text-ink-soft">Suas compras e o download dos e-books/produtos digitais pagos.</p>
       <ul className="mt-6 flex flex-col gap-4">
         {orders.map((order) => (
           <li key={order.id} className="rounded-2xl border border-line bg-surface p-5">
@@ -77,8 +90,17 @@ export default async function PedidosPage() {
                       </li>
                     ))}
                   </ul>
-                  {section.key === "digital" && (
-                    <Link href="/conta/downloads" className="mt-2 inline-block text-sm font-semibold text-navy hover:underline">Baixar arquivos →</Link>
+                  {section.key === "digital" && order.status === "pago" && (
+                    <span className="mt-2 flex flex-wrap gap-3">
+                      {(order.order_items ?? [])
+                        .filter((i: { product_type_snapshot: string; product_id: string | null; product_name_snapshot: string }) => i.product_type_snapshot === "digital" && i.product_id && downloadLinks.has(i.product_id))
+                        .map((i: { product_id: string; product_name_snapshot: string }) => (
+                          <a key={i.product_id} href={downloadLinks.get(i.product_id)} className="text-sm font-semibold text-navy underline">
+                            Baixar {i.product_name_snapshot} →
+                          </a>
+                        ))}
+                      <Link href="/conta/downloads" className="text-sm font-semibold text-navy hover:underline">Todos os downloads →</Link>
+                    </span>
                   )}
 
                 </div>

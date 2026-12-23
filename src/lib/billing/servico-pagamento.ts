@@ -95,7 +95,7 @@ export async function applyServicePayment(
   const service = createSupabaseServiceClient();
   const { data: payment } = await service
     .from("service_payments")
-    .select("id, status, kind, project_id, subscription_id")
+    .select("id, status, kind, project_id, subscription_id, user_id, amount_cents")
     .eq("id", paymentId)
     .maybeSingle();
   if (!payment || payment.status === "pago") return;
@@ -119,18 +119,55 @@ export async function applyServicePayment(
     .maybeSingle();
   if (!updated) return; // outro aviso já baixou
 
-  if (payment.kind === "primeiro_mes" && payment.subscription_id) {
-    const periodEnd = fimDoPeriodo(now);
-    await service
+  if (payment.subscription_id && (payment.kind === "primeiro_mes" || payment.kind === "mensalidade")) {
+    const { data: sub } = await service
       .from("service_subscriptions")
-      .update({
-        status: "primeiro_mes",
-        first_month_paid_at: now,
-        current_period_end: periodEnd,
-        next_charge_at: periodEnd,
-        updated_at: now,
-      })
+      .select("id, store_id, status, next_charge_at, service_kind")
+      .eq("id", payment.subscription_id)
+      .maybeSingle();
+    // Mensalidade paga adiantada/atrasada: o período conta do vencimento
+    // (não perde dias de quem pagou antes, nem ganha de quem atrasou).
+    const base =
+      payment.kind === "mensalidade" && sub?.next_charge_at && sub.next_charge_at > now.slice(0, 10)
+        ? `${sub.next_charge_at}T12:00:00Z`
+        : now;
+    const periodEnd = fimDoPeriodo(base);
+    const estavaSuspensaOuAtrasada = sub?.status === "suspensa" || sub?.status === "atrasada";
+    const patch = {
+      status: payment.kind === "primeiro_mes" ? "primeiro_mes" : "ativa",
+      ...(payment.kind === "primeiro_mes" ? { first_month_paid_at: now } : {}),
+      current_period_end: periodEnd,
+      next_charge_at: periodEnd,
+      updated_at: now,
+    };
+    const { error: patchError } = await service
+      .from("service_subscriptions")
+      .update({ ...patch, suspended_at: null })
       .eq("id", payment.subscription_id);
+    if (patchError) {
+      // Migration 040 pendente (sem suspended_at): baixa sem essa coluna.
+      await service.from("service_subscriptions").update(patch).eq("id", payment.subscription_id);
+    }
+    // Loja vinculada: painel reativado junto com a assinatura.
+    if (sub?.store_id) {
+      await service
+        .from("store_billing")
+        .update({ subscription_status: "ativa", last_payment_at: now, next_due_at: `${periodEnd}T12:00:00Z`, updated_at: now })
+        .eq("store_id", sub.store_id);
+    }
+    const { recordPlatformEvent } = await import("@/lib/analytics/record");
+    await recordPlatformEvent({
+      event: "assinatura",
+      userId: payment.user_id,
+      storeId: sub?.store_id ?? null,
+      projectId: payment.project_id,
+      metadata: { kind: payment.kind, service_kind: sub?.service_kind ?? null, amount_cents: payment.amount_cents },
+    });
+    // Aviso de reativação da régua (só se Fabricio ligou a régua no painel).
+    if (estavaSuspensaOuAtrasada) {
+      const { enviarAvisoReativacao } = await import("@/lib/billing/regua-service");
+      await enviarAvisoReativacao(payment.subscription_id).catch(() => undefined);
+    }
   }
   logger.info("Pagamento de contratação aprovado", { paymentId, kind: payment.kind });
 }

@@ -41,6 +41,7 @@ export default function QuickBuyButtons({ product }: { product: Product }) {
     <div className="mt-1 flex flex-col gap-2">
       <button
         type="button"
+        data-analytics-clique="comprar"
         onClick={() => {
           addItem(item);
           router.push(withStoreBase(base, "/carrinho"));
@@ -51,6 +52,7 @@ export default function QuickBuyButtons({ product }: { product: Product }) {
       </button>
       <button
         type="button"
+        data-analytics-clique="adicionar_carrinho"
         onClick={() => addItem(item)}
         className="flex h-8 w-full items-center justify-center rounded-full text-xs font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
       >

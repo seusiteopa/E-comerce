@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, Globe, GraduationCap, ImageIcon, Megaphone, Share2, Store, Video } from "lucide-react";
+import { BarChart3, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Store, Video } from "lucide-react";
+import { statusAssinatura } from "@/lib/billing/assinaturas";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -9,10 +10,17 @@ export const metadata: Metadata = { title: "Minha conta", robots: { index: false
 export default async function ContaHomePage() {
   const profile = await requireAuthenticatedProfile();
   const service = createSupabaseServiceClient();
-  const [lojas, briefs] = await Promise.all([
+  const [lojas, briefs, compras, assinaturas] = await Promise.all([
     service.from("store_members").select("store_id", { count: "exact", head: true }).eq("user_id", profile.id),
     service.from("service_briefs").select("kind").eq("user_id", profile.id),
+    service.from("orders").select("id", { count: "exact", head: true }).eq("profile_id", profile.id),
+    service.from("service_subscriptions").select("status, next_charge_at").eq("user_id", profile.id),
   ]);
+  const today = new Date().toISOString().slice(0, 10);
+  const assinaturasAtivas = (assinaturas.data ?? []).filter((a) => statusAssinatura(a, today) !== "cancelada").length;
+  const assinaturasPendentes = (assinaturas.data ?? []).filter((a) =>
+    ["aguardando_pagamento", "atrasada", "suspensa"].includes(statusAssinatura(a, today))
+  ).length;
   const count = (kind: string) => (briefs.data ?? []).filter((b) => b.kind === kind).length;
 
   const cards = [
@@ -24,10 +32,18 @@ export default async function ContaHomePage() {
     { href: "/conta/anuncios", label: "Anúncios", value: count("gestao-anuncios"), icon: Megaphone },
     { href: "/conta/robo", label: "Robô", value: count("robo"), icon: Bot },
     { href: "/conta/cursos", label: "Cursos", value: count("curso"), icon: GraduationCap },
+    { href: "/conta/pedidos", label: "Compras e downloads", value: compras.count ?? 0, icon: ShoppingBag },
+    { href: "/conta/assinaturas", label: "Assinaturas", value: assinaturasAtivas, icon: CreditCard },
+    { href: "/conta/analytics", label: "Dados e visitas", value: "30 dias", icon: BarChart3 },
   ];
 
   return (
     <div className="flex flex-col gap-6">
+      {assinaturasPendentes > 0 && (
+        <Link href="/conta/assinaturas" role="alert" className="animate-fade-slide rounded-2xl border border-status-warning/50 bg-status-warning-bg p-4 text-sm font-semibold text-status-warning transition hover:-translate-y-0.5">
+          Você tem {assinaturasPendentes} assinatura{assinaturasPendentes > 1 ? "s" : ""} aguardando pagamento ou em atraso. Toque para pagar/reativar.
+        </Link>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((c) => {
           const Icon = c.icon;

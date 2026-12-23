@@ -56,15 +56,23 @@ const TITLE: Record<BriefKind, { plural: string; novo: string; novoHref: string;
   curso: { plural: "Meus cursos", novo: "Criar meu curso", novoHref: "/servicos/curso", vazio: "Você ainda não pediu a criação de um curso." },
 };
 
+/** Mídia guardada na área do cliente, sempre baixável (Etapa 4). */
 function FileThumb({ f }: { f: FileRow }) {
-  if (f.media_type === "imagem") {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <a href={f.url} target="_blank" rel="noopener noreferrer"><img src={f.url} alt={f.name ?? "Imagem"} className="h-28 w-28 rounded-xl border border-line object-cover" /></a>;
-  }
-  if (f.media_type === "video") {
-    return <video src={f.url} controls preload="metadata" className="h-28 w-44 rounded-xl border border-line bg-black object-cover" />;
-  }
-  return <a href={f.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-navy underline">{f.name ?? "Abrir arquivo"}</a>;
+  return (
+    <figure className="flex flex-col items-start gap-1.5">
+      {f.media_type === "imagem" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <a href={f.url} target="_blank" rel="noopener noreferrer"><img src={f.url} alt={f.name ?? "Imagem"} className="h-28 w-28 rounded-xl border border-line object-cover transition hover:-translate-y-0.5 hover:shadow-md" /></a>
+      ) : f.media_type === "video" ? (
+        <video src={f.url} controls preload="metadata" className="h-28 w-44 rounded-xl border border-line bg-black object-cover" />
+      ) : (
+        <a href={f.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-navy underline">{f.name ?? "Abrir arquivo"}</a>
+      )}
+      <a href={f.url} download={f.name ?? undefined} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-navy underline">
+        Baixar{f.name ? ` ${f.name}` : ""}
+      </a>
+    </figure>
+  );
 }
 
 /** Passo a passo do card: análise → produção → conferir → pronto/publicado. */
@@ -283,6 +291,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
                   ? ` · próxima cobrança em ${new Date(`${subscription.next_charge_at}T12:00:00Z`).toLocaleDateString("pt-BR")}`
                   : ""}
                 {" "}· {PIX_AUTOMATICO_LABEL[subscription.pix_automatico_status] ?? subscription.pix_automatico_status}
+                {" "}· <Link href="/conta/assinaturas" className="font-semibold text-navy underline">Minhas assinaturas</Link>
               </p>
             )}
 

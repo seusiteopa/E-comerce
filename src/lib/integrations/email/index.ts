@@ -20,7 +20,8 @@ export type TransactionalEmailEvent =
   | "pedido_enviado"
   | "orcamento_recebido"
   | "mensalidade_atrasada"
-  | "mensalidade_confirmada";
+  | "mensalidade_confirmada"
+  | "cobranca_assinatura";
 
 export interface SendTransactionalEmailInput {
   event: TransactionalEmailEvent;
@@ -39,6 +40,7 @@ const subjectByEvent: Record<TransactionalEmailEvent, string> = {
   orcamento_recebido: "Recebemos sua solicitação de orçamento — Vecorion",
   mensalidade_atrasada: "Não conseguimos cobrar a mensalidade da sua loja — Vecorion",
   mensalidade_confirmada: "Mensalidade da sua loja confirmada — Vecorion",
+  cobranca_assinatura: "Sua assinatura Vecorion",
 };
 
 /**
@@ -88,6 +90,9 @@ function buildEmailHtml(event: TransactionalEmailEvent, data: Record<string, str
       return `<p>Olá!</p><p>Não conseguimos cobrar a mensalidade da loja <strong>${safe.storeName}</strong> no meio de pagamento autorizado. Sua loja continua funcionando normalmente, mas pedimos que verifique o cartão ou a conta autorizada no Mercado Pago para regularizar.</p>`;
     case "mensalidade_confirmada":
       return `<p>Olá!</p><p>A mensalidade da loja <strong>${safe.storeName}</strong> foi cobrada com sucesso. Obrigado por usar a Vecorion.</p>`;
+    case "cobranca_assinatura":
+      // Texto da régua de cobrança, configurado pelo dono no painel (já escapado acima).
+      return `<p>${String(safe.body ?? "").replace(/\n/g, "<br />")}</p>`;
   }
 }
 
@@ -108,7 +113,11 @@ export async function sendTransactionalEmail(input: SendTransactionalEmailInput)
     body: JSON.stringify({
       sender: SENDER,
       to: [input.to],
-      subject: subjectByEvent[input.event],
+      // Régua de cobrança: assunto configurado no painel vem em data.subject.
+      subject:
+        input.event === "cobranca_assinatura" && typeof input.data.subject === "string" && input.data.subject.trim()
+          ? input.data.subject.trim().slice(0, 160)
+          : subjectByEvent[input.event],
       htmlContent: buildEmailHtml(input.event, input.data),
     }),
   });
