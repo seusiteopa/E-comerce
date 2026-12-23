@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAuthenticatedProfile } from "@/lib/auth";
+import { requirePlatformAdmin } from "@/lib/platform";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { rateLimit, TOO_MANY_MESSAGE } from "@/lib/security/rate-limit";
@@ -54,6 +55,7 @@ interface Alvo {
   nome: string;
   iconUrl: string | null;
   targetPath: string;
+  gratis?: boolean;
 }
 
 /** Loja do cliente (só o dono transforma) ou site dele (projeto kind site). */
@@ -70,11 +72,22 @@ async function resolverAlvo(
       .eq("store_id", input.storeId)
       .eq("user_id", userId)
       .maybeSingle();
-    const store = (Array.isArray(member?.stores) ? member?.stores[0] : member?.stores) as
+    let store = (Array.isArray(member?.stores) ? member?.stores[0] : member?.stores) as
       | { id: string; slug: string; name: string; logo_url: string | null; is_platform_owned: boolean }
       | null
       | undefined;
-    if (!member || member.role !== "dono" || !store || store.is_platform_owned) return null;
+    if (!store) {
+      const { data } = await service.from("stores").select("id, slug, name, logo_url, is_platform_owned").eq("id", input.storeId).maybeSingle();
+      store = data ?? undefined;
+    }
+    if (!store) return null;
+    // Loja Vecorion (da plataforma): só o administrador transforma, sem pagamento.
+    if (store.is_platform_owned) {
+      const admin = await requirePlatformAdmin().then(() => true, () => false);
+      if (!admin) return null;
+      return { storeId: store.id, projectId: null, nome: store.name, iconUrl: store.logo_url, targetPath: `/lojas/${store.slug}`, gratis: true };
+    }
+    if (!member || member.role !== "dono") return null;
     return {
       storeId: store.id,
       projectId: null,
@@ -163,7 +176,7 @@ export async function transformarEmAppAction(input: {
   }
 
   // Assinatura adicional do app: só com valor definido no painel.
-  if (!app.subscription_id && precos.mensalCents) {
+  if (!alvo.gratis && !app.subscription_id && precos.mensalCents) {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
     const hoje = new Date().toISOString().slice(0, 10);
@@ -211,7 +224,7 @@ export async function transformarEmAppAction(input: {
   }
 
   refresh();
-  const estado = app.subscription_id ? "aguardando_pagamento" : "aguardando_valor";
+  const estado = alvo.gratis ? "ativo" : app.subscription_id ? "aguardando_pagamento" : "aguardando_valor";
   return actionSuccess({ appSlug: app.slug, estado: existente && existente.estado !== "aguardando_valor" ? existente.estado : estado });
 }
 
