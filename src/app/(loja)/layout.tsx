@@ -6,6 +6,7 @@ import SiteChrome from "@/components/layout/SiteChrome";
 import CartDrawer from "@/components/loja/CartDrawer";
 import WelcomeCouponPopup from "@/components/loja/WelcomeCouponPopup";
 import AberturaLoja from "@/components/loja/AberturaLoja";
+import BaixarAppLoja from "@/components/loja/BaixarAppLoja";
 import ThemeOverride from "@/components/layout/ThemeOverride";
 import { getSiteSettings } from "@/lib/data/site-settings";
 import { getHeaderUser } from "@/lib/auth/header-user";
@@ -61,6 +62,7 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
       <ThemeOverride primaryColor={settings.theme_primary_color} accentColor={settings.theme_accent_color} />
       <SiteChrome user={headerUser} phrases={phrases} logoUrl={settings.logo_url} siteName={settings.site_name} />
       <main id="conteudo-principal" data-vitrine-cols={cols} style={{ paddingTop: "var(--site-chrome-height, 96px)" }}>
+        <BaixarAppLoja slug={currentStore.slug} nome={currentStore.name} />
         {children}
       </main>
       <Footer settings={settings} />
