@@ -13,7 +13,7 @@
 //
 // Versionamento simples: mudar CACHE_VERSION invalida o cache antigo no
 // próximo deploy.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_NAME = `vecorion-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 
@@ -23,8 +23,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => {})
   );
-  // Não ativa sozinho — espera o usuário confirmar (ver mensagem SKIP_WAITING
-  // abaixo), pra evitar trocar a versão no meio de uma ação em andamento.
+  self.skipWaiting();
+  // Ativa já: versão nova limpa o cache antigo (inclusive instalações
+  // antigas do app com escopo errado) sem esperar confirmação.
 });
 
 self.addEventListener("activate", (event) => {

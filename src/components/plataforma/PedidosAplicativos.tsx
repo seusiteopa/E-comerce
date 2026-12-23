@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { setDomainStatusAction, updateAppRequestAction } from "@/actions/plataforma/aplicativos";
+import { aprovarEGerarApkAction, setDomainStatusAction, updateAppRequestAction, verificarDnsDominioAction } from "@/actions/plataforma/aplicativos";
+import { configBubblewrap, pacoteApk } from "@/lib/apps/apk";
 import { APK_STATUS_LABEL, DOMINIO_STATUS_LABEL, PLAY_STORE_STATUS_LABEL } from "@/lib/apps/aplicativos";
 
 export interface PedidoApp {
@@ -40,6 +41,26 @@ function LinhaApp({ pedido }: { pedido: PedidoApp }) {
   const [playUrl, setPlayUrl] = useState(pedido.playStoreUrl ?? "");
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function aprovar() {
+    setMessage(null);
+    startTransition(async () => {
+      const r = await aprovarEGerarApkAction(pedido.id, window.location.origin);
+      setMessage(r.success ? r.data.mensagem : r.error ?? "Não foi possível aprovar.");
+      if (r.success) router.refresh();
+    });
+  }
+
+  function baixarConfig() {
+    const pacote = pacoteApk({ slug: pedido.slug, nome: pedido.name, origem: window.location.origin });
+    const blob = new Blob([JSON.stringify(configBubblewrap(pacote), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `twa-manifest-${pedido.slug}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function salvar() {
     setMessage(null);
@@ -101,7 +122,13 @@ function LinhaApp({ pedido }: { pedido: PedidoApp }) {
           <input className={`${input} mt-1`} value={playUrl} onChange={(e) => setPlayUrl(e.target.value)} placeholder="https://play.google.com/…" inputMode="url" />
         </label>
       </div>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={isPending} onClick={aprovar} className="min-h-12 rounded-full bg-status-success px-5 py-2 text-sm font-bold text-white disabled:opacity-40">
+          Aprovar e gerar aplicativo
+        </button>
+        <button type="button" onClick={baixarConfig} className={btnGhost}>
+          Baixar configuração pronta (Bubblewrap)
+        </button>
         <button type="button" disabled={isPending} onClick={salvar} className={btn}>
           Salvar pedido do aplicativo
         </button>
@@ -115,6 +142,15 @@ function LinhaDominio({ pedido }: { pedido: PedidoDominio }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function conferirDns() {
+    setMessage(null);
+    startTransition(async () => {
+      const r = await verificarDnsDominioAction({ storeId: pedido.storeId, projectId: pedido.projectId });
+      setMessage(r.success ? r.data.mensagem : r.error ?? "Não foi possível conferir o DNS.");
+      if (r.success && r.data.apontado) router.refresh();
+    });
+  }
 
   function acao(tipo: "ativar" | "aguardando_configuracao" | "recusar") {
     setMessage(null);
@@ -134,6 +170,9 @@ function LinhaDominio({ pedido }: { pedido: PedidoDominio }) {
         </span>
       </p>
       <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={isPending} onClick={conferirDns} className={btnGhost}>
+          Conferir apontamento DNS
+        </button>
         <button type="button" disabled={isPending} onClick={() => acao("aguardando_configuracao")} className={btnGhost}>
           DNS recebido
         </button>
@@ -164,12 +203,13 @@ export default function PedidosAplicativos({
     <section className="rounded-2xl border border-line bg-surface p-5">
       <h2 className="text-base font-semibold text-ink">Aplicativos, APK, Play Store e domínios</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        APK: gere a partir do manifest do app (ex.: PWABuilder ou Bubblewrap, com a chave de assinatura da
-        Vecorion e o arquivo de verificação em /.well-known/assetlinks.json via variável de ambiente) e cole o
-        link de download — o cliente baixa direto pelo navegador, sem Play Store. Play Store: publique
-        manualmente na conta de desenvolvedor da Vecorion depois da taxa paga; a assinatura mensal do app
-        continua e não há transferência. Domínio: adicione o domínio no Netlify (Domain management), confirme o
-        DNS do cliente, aguarde o HTTPS e só então ative aqui.
+        APK: cliente solicita, você toca em “Aprovar e gerar aplicativo” e o sistema dispara a geração
+        (automática quando o serviço APK_BUILDER_URL estiver conectado; até lá, baixe a configuração pronta,
+        gere no Bubblewrap/PWABuilder com a chave da Vecorion e cole o link). Play Store: a conta de
+        desenvolvedor custa US$ 25 uma única vez; depois disso publicar vários aplicativos não paga taxa nova
+        para a Google — o cliente paga a taxa da Vecorion e você publica na sua conta, sem transferência.
+        Domínio próprio: cliente cadastra e aponta o DNS, você confere no botão, adiciona o domínio no
+        Netlify, aguarda o HTTPS e ativa aqui; loja/site/app passam a usar o domínio dele dentro da Vecorion.
       </p>
 
       <h3 className="mt-5 text-sm font-semibold text-ink">Aplicativos dos clientes ({apps.length})</h3>

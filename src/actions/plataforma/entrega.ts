@@ -105,6 +105,29 @@ export async function uploadSiteFilesAction(
   slugInput: string,
   files: { path: string; content: string }[],
 ): Promise<ActionResult> {
+  return salvarArquivosDoSite(briefId, slugInput, files);
+}
+
+/** Mesmo upload, mas recebendo o ZIP do site: o sistema descompacta sozinho. */
+export async function uploadSiteZipAction(
+  briefId: string,
+  slugInput: string,
+  zipBase64: string,
+): Promise<ActionResult> {
+  if (typeof zipBase64 !== "string" || zipBase64.length === 0 || zipBase64.length > 17_000_000) {
+    return actionError("ZIP inválido ou grande demais (máximo 12 MB).");
+  }
+  const { extrairZipDoSite } = await import("@/lib/sites/zip");
+  const resultado = extrairZipDoSite(Buffer.from(zipBase64, "base64"));
+  if (!resultado.ok) return actionError(resultado.erro);
+  return salvarArquivosDoSite(briefId, slugInput, resultado.files);
+}
+
+async function salvarArquivosDoSite(
+  briefId: string,
+  slugInput: string,
+  files: { path: string; content: string }[],
+): Promise<ActionResult> {
   if (!idSchema.safeParse(briefId).success) return actionError("Dados inválidos.");
   const slug = slugInput.trim().toLowerCase();
   const { validarArquivosSite, normalizarCaminhoSite, tipoDoArquivo } = await import("@/lib/sites/arquivos");

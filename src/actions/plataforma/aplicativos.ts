@@ -134,3 +134,113 @@ export async function setDomainStatusAction(input: {
   refresh();
   return actionSuccess(undefined);
 }
+
+/**
+ * Aprovação do APK pelo Fabricio: um toque aprova e dispara a geração.
+ * Com APK_BUILDER_URL configurada, o sistema pede o arquivo ao serviço de
+ * geração e marca pronto sozinho quando ele devolve o link. Sem serviço,
+ * fica "em geração" (honesto) e o painel oferece a configuração pronta.
+ */
+export async function aprovarEGerarApkAction(
+  appId: string,
+  origem: string
+): Promise<ActionResult<{ gerado: boolean; mensagem: string }>> {
+  if (!idSchema.safeParse(appId).success) return actionError("Dados inválidos.");
+  if (!(await assertOwner())) return actionError("Acesso restrito ao dono da plataforma.");
+  const service = createSupabaseServiceClient();
+  const { data: app } = await service
+    .from("client_apps")
+    .select("id, slug, name, icon_url, apk_status")
+    .eq("id", appId)
+    .maybeSingle();
+  if (!app) return actionError("Aplicativo não encontrado.");
+
+  await service
+    .from("client_apps")
+    .update({ apk_status: "em_geracao", admin_note: "APK aprovado pelo painel; geração disparada.", updated_at: new Date().toISOString() })
+    .eq("id", appId);
+
+  const builderUrl = process.env.APK_BUILDER_URL?.trim();
+  if (!builderUrl) {
+    refresh();
+    return actionSuccess({
+      gerado: false,
+      mensagem:
+        "Aprovado. A geração automática ainda não tem serviço conectado: baixe a configuração pronta aqui no painel, gere o APK (Bubblewrap/PWABuilder) e cole o link — ou conecte APK_BUILDER_URL para gerar sozinho nas próximas.",
+    });
+  }
+
+  try {
+    const { pacoteApk } = await import("@/lib/apps/apk");
+    const pacote = pacoteApk({ slug: app.slug, nome: app.name, origem, iconUrl: app.icon_url });
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (process.env.APK_BUILDER_TOKEN) headers.authorization = `Bearer ${process.env.APK_BUILDER_TOKEN}`;
+    const res = await fetch(builderUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(pacote),
+      signal: AbortSignal.timeout(120_000),
+    });
+    const data = (await res.json().catch(() => null)) as { apkUrl?: string } | null;
+    if (!res.ok || !data?.apkUrl || !/^https:\/\//.test(data.apkUrl)) {
+      await service
+        .from("client_apps")
+        .update({ admin_note: `Serviço de geração respondeu sem link do APK (HTTP ${res.status}).`, updated_at: new Date().toISOString() })
+        .eq("id", appId);
+      refresh();
+      return actionSuccess({ gerado: false, mensagem: "Aprovado, mas o serviço de geração não devolveu o arquivo. Estado ficou em geração." });
+    }
+    await service
+      .from("client_apps")
+      .update({ apk_status: "pronto", apk_url: data.apkUrl, admin_note: "APK gerado automaticamente após aprovação.", updated_at: new Date().toISOString() })
+      .eq("id", appId);
+    refresh();
+    return actionSuccess({ gerado: true, mensagem: "APK gerado e pronto para o cliente baixar." });
+  } catch {
+    refresh();
+    return actionSuccess({ gerado: false, mensagem: "Aprovado, mas não foi possível falar com o serviço de geração agora. Estado ficou em geração." });
+  }
+}
+
+/**
+ * Confere o apontamento DNS do domínio próprio: www deve apontar (CNAME)
+ * para vecorion.netlify.app. Se estiver certo, avança para
+ * "aguardando configuração" (adicionar no Netlify + HTTPS, depois ativar).
+ */
+export async function verificarDnsDominioAction(input: {
+  storeId?: string;
+  projectId?: string;
+}): Promise<ActionResult<{ apontado: boolean; mensagem: string }>> {
+  if (input.storeId && !idSchema.safeParse(input.storeId).success) return actionError("Dados inválidos.");
+  if (input.projectId && !idSchema.safeParse(input.projectId).success) return actionError("Dados inválidos.");
+  if (!(await assertOwner())) return actionError("Acesso restrito ao dono da plataforma.");
+  const service = createSupabaseServiceClient();
+  const table = input.storeId ? "stores" : "service_projects";
+  const id = (input.storeId ?? input.projectId) as string;
+  const { data: row } = await service.from(table).select("custom_domain_requested").eq("id", id).maybeSingle();
+  const dominio = row?.custom_domain_requested as string | null;
+  if (!dominio) return actionError("Nenhum domínio solicitado aqui.");
+
+  const { resolveCname } = await import("node:dns/promises");
+  let apontado = false;
+  try {
+    const cnames = await resolveCname(`www.${dominio}`);
+    apontado = cnames.some((c) => c.replace(/\.$/, "").toLowerCase() === "vecorion.netlify.app");
+  } catch {
+    apontado = false;
+  }
+  if (apontado) {
+    const patch: Record<string, unknown> = { custom_domain_status: "aguardando_configuracao" };
+    if (table === "service_projects") patch.updated_at = new Date().toISOString();
+    await service.from(table).update(patch).eq("id", id);
+    refresh();
+    return actionSuccess({
+      apontado: true,
+      mensagem: `DNS certo: www.${dominio} aponta para a Vecorion. Agora adicione o domínio no Netlify, aguarde o HTTPS e toque em Ativar domínio.`,
+    });
+  }
+  return actionSuccess({
+    apontado: false,
+    mensagem: `Ainda não: www.${dominio} não aponta para vecorion.netlify.app. Peça ao cliente conferir o CNAME onde comprou o domínio (pode levar algumas horas para propagar).`,
+  });
+}

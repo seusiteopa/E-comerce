@@ -25,6 +25,8 @@ const TIPOS: Record<string, { contentType: string; base64: boolean }> = {
   ico: { contentType: "image/x-icon", base64: true },
   woff: { contentType: "font/woff", base64: true },
   woff2: { contentType: "font/woff2", base64: true },
+  mp4: { contentType: "video/mp4", base64: true },
+  webm: { contentType: "video/webm", base64: true },
 };
 
 export function tipoDoArquivo(path: string): { contentType: string; base64: boolean } | null {

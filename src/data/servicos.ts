@@ -107,8 +107,8 @@ export const servicos: Servico[] = [
   {
     slug: "aplicativo",
     nome: "Aplicativo da sua loja ou site",
-    resumo: "Transforme sua loja ou site em aplicativo instalável no celular, com ícone e nome próprios, em tela cheia. Assinatura adicional por loja/site, com APK para baixar pelo navegador e Play Store opcional.",
-    preco: "Valor a definir — falar com a Vecorion",
+    resumo: "Transforme sua loja ou site em aplicativo instalável no celular, com ícone e nome próprios, em tela cheia. Gratuito por enquanto, com APK para baixar pelo navegador e Play Store opcional.",
+    preco: "Gratuito por enquanto",
     kind: "app",
     configuravel: "app",
     href: "/servicos/aplicativo",
@@ -308,7 +308,7 @@ export const paginasServicos: PaginaServico[] = [
       "Abertura em tela cheia, direto na sua loja ou site",
       "Pedido de APK para baixar direto pelo navegador, sem Play Store",
       "Play Store opcional: taxa única de publicação, com a Vecorion publicando manualmente na conta de desenvolvedor dela",
-      "Assinatura do app visível na aba Minhas assinaturas, com a mesma régua de cobrança",
+      "Aplicativo gratuito por enquanto, sem mensalidade do app",
       "Domínio próprio da loja/site com instruções de apontamento DNS",
     ],
     paraQuem: [

@@ -21,7 +21,12 @@ function sanitizedHeaders(request: NextRequest, slug?: string): Headers {
   return headers;
 }
 
+// Rotas públicas dentro de prefixo protegido: a imagem OG precisa abrir sem
+// login, senão WhatsApp/Instagram não conseguem pegar a prévia do link.
+const PUBLIC_EXCEPTIONS = ["/plataforma/og-image"];
+
 function isProtectedPath(pathname: string): boolean {
+  if (PUBLIC_EXCEPTIONS.includes(pathname)) return false;
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }
 

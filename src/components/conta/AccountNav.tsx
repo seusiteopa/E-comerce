@@ -33,7 +33,7 @@ export default function AccountNav({ isPlatformAdmin = false }: { isPlatformAdmi
   ];
 
   return (
-    <nav aria-label="Navegação da conta" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+    <nav aria-label="Navegação da conta" className="grid grid-cols-2 gap-2 pb-2 lg:flex lg:flex-col lg:gap-1 lg:pb-0">
       {items.map((item) => {
         const Icon = item.icon;
         const active = item.href === "/conta" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -42,11 +42,11 @@ export default function AccountNav({ isPlatformAdmin = false }: { isPlatformAdmi
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-[52px] shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors lg:shrink ${
+            className={`flex min-h-[52px] items-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold leading-tight transition-colors lg:gap-3 lg:px-4 ${
               active ? "border-navy bg-navy text-white shadow-sm" : "border-line bg-surface text-ink hover:border-navy/40 hover:text-navy"
             }`}
           >
-            <span className={`flex h-9 w-9 items-center justify-center rounded-full ${active ? "bg-white/15" : "bg-navy/10 text-navy"}`}><Icon size={18} aria-hidden="true" /></span>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${active ? "bg-white/15" : "bg-navy/10 text-navy"}`}><Icon size={18} aria-hidden="true" /></span>
             {item.label}
           </Link>
         );

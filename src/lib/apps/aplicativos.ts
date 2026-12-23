@@ -89,11 +89,18 @@ export function manifestSistema(): WebManifest {
  * assina o aplicativo). Ícone da própria loja quando houver logo; sem logo,
  * ícone Vecorion — nunca inventar identidade.
  */
+export const ICONES_LOJA_VECORION: ManifestIcon[] = [
+  { src: "/icons/loja-vecorion-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+  { src: "/icons/loja-vecorion-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+  { src: "/icons/loja-vecorion-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+];
+
 export function manifestLoja(params: {
   slug: string;
   nome: string;
   descricao?: string | null;
   logoUrl?: string | null;
+  iconesProntos?: ManifestIcon[];
 }): WebManifest {
   const base = `/lojas/${params.slug}`;
   return {
@@ -108,13 +115,13 @@ export function manifestLoja(params: {
     orientation: "portrait",
     background_color: "#0A0E17",
     theme_color: "#173F82",
-    icons: params.logoUrl
+    icons: params.iconesProntos ?? (params.logoUrl
       ? [
           { src: params.logoUrl, sizes: "192x192", type: "image/png", purpose: "any" },
           { src: params.logoUrl, sizes: "512x512", type: "image/png", purpose: "any" },
           ...ICONES_VECORION.slice(-2),
         ]
-      : ICONES_VECORION,
+      : ICONES_VECORION),
     shortcuts: [
       { name: "Catálogo", url: `${base}/catalogo`, description: "Todos os produtos" },
       { name: "Carrinho", url: `${base}/carrinho`, description: "Seu carrinho de compras" },
@@ -194,8 +201,8 @@ export function appLiberado(estado: AppEstado): boolean {
 
 export const APK_STATUS_LABEL: Record<string, string> = {
   nao_solicitado: "APK ainda não solicitado",
-  solicitado: "APK solicitado — a Vecorion vai gerar o arquivo",
-  em_geracao: "APK em geração",
+  solicitado: "APK solicitado — aguardando aprovação da Vecorion",
+  em_geracao: "Aprovado — gerando o arquivo APK",
   pronto: "APK pronto para baixar",
 };
 

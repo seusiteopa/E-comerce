@@ -300,7 +300,7 @@ export async function solicitarApkAction(appId: string): Promise<ActionResult> {
   if (app.apk_status === "solicitado" || app.apk_status === "em_geracao") return actionSuccess(undefined);
   const com = await appDaLojaOuSite({ storeId: app.store_id ?? undefined, projectId: app.project_id ?? undefined });
   if (!com || (com.estado !== "ativo" && com.estado !== "atrasado")) {
-    return actionError("O APK é gerado depois que a assinatura do aplicativo estiver ativa (1º mês pago).");
+    return actionError("O aplicativo precisa estar ativo para solicitar o APK.");
   }
   if (!(await rateLimit("solicitar-apk", 5, 60 * 60))) return actionError(TOO_MANY_MESSAGE);
   const service = createSupabaseServiceClient();

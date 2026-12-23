@@ -50,15 +50,20 @@ export async function generateMetadata(): Promise<Metadata> {
   // Prioridade da imagem de compartilhamento: imagem OG da loja > 1ª foto do banner > padrão da plataforma.
   // Prioridade: imagem OG da loja > 1ª foto do banner > logo da loja > imagem gerada com o nome da loja.
   // A loja da plataforma mantém a imagem padrão da marca.
-  const ogImage = store.og_image_url
-    ? { url: ogImageUrl(store.og_image_url), ...OG_SIZE, alt: storeName }
-    : firstBannerPhoto
+  // Loja Vecorion: o banner é a cara da loja no compartilhamento (não a logo).
+  // Lojas de cliente: imagem OG própria > banner > logo > imagem gerada.
+  const ogImage =
+    store.is_platform_owned && firstBannerPhoto
       ? { url: ogImageUrl(firstBannerPhoto.image_url), ...OG_SIZE, alt: storeName }
-      : store.logo_url
-        ? { url: store.logo_url, ...OG_SIZE, alt: storeName }
-        : store.is_platform_owned
-          ? { url: "/social/og-image.png", width: 1200, height: 630, alt: storeName }
-          : { url: `${base}/og-loja`, ...OG_SIZE, alt: storeName };
+      : store.og_image_url
+        ? { url: ogImageUrl(store.og_image_url), ...OG_SIZE, alt: storeName }
+        : firstBannerPhoto
+          ? { url: ogImageUrl(firstBannerPhoto.image_url), ...OG_SIZE, alt: storeName }
+          : store.logo_url
+            ? { url: store.logo_url, ...OG_SIZE, alt: storeName }
+            : store.is_platform_owned
+              ? { url: "/social/og-vecorion-1200x630.jpg", width: 1200, height: 630, alt: storeName }
+              : { url: `${base}/og-loja`, ...OG_SIZE, alt: storeName };
 
   return {
     metadataBase: new URL(origin),

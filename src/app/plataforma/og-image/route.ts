@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const service = createSupabaseServiceClient();
   const { data } = await service.from("platform_settings").select("value").eq("key", OG_SETTING_KEY).maybeSingle();
   const parsed = data?.value ? parseImageDataUrl(data.value) : null;
-  if (!parsed) return Response.redirect(new URL("/social/og-image.png", request.url), 302);
+  if (!parsed) return Response.redirect(new URL("/social/og-vecorion-1200x630.jpg", request.url), 302);
   return new Response(Buffer.from(parsed.bytes), {
     headers: { "content-type": parsed.type, "cache-control": "public, max-age=300" },
   });

@@ -1,5 +1,5 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
-import { manifestLoja } from "@/lib/apps/aplicativos";
+import { ICONES_LOJA_VECORION, manifestLoja } from "@/lib/apps/aplicativos";
 
 /**
  * App da loja (Etapa 5): manifest instalável de qualquer loja ativa,
@@ -28,7 +28,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     .limit(1)
     .maybeSingle();
   return Response.json(
-    manifestLoja({ slug: store.slug, nome: store.name, descricao: store.description, logoUrl: app?.icon_url ?? store.logo_url }),
+    manifestLoja({
+        slug: store.slug,
+        nome: store.name,
+        descricao: store.description,
+        logoUrl: app?.icon_url ?? store.logo_url,
+        // Loja Vecorion sem ícone próprio configurado: ícone aprovado dela.
+        iconesProntos: store.is_platform_owned && !app?.icon_url ? ICONES_LOJA_VECORION : undefined,
+      }),
     {
       headers: {
         "content-type": "application/manifest+json; charset=utf-8",

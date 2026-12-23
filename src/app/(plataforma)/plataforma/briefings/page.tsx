@@ -18,11 +18,14 @@ export default async function PlataformaBriefingsPage({ searchParams }: { search
   const { tipo } = await searchParams;
   await requirePlatformPage();
   const service = createSupabaseServiceClient();
-  const { data } = await service
+  const tipoValido = tipo && tipo in BRIEF_LABEL ? (tipo as BriefKind) : null;
+  let query = service
     .from("service_briefs")
     .select("id, kind, name, whatsapp, email, business, description, references_text, deadline, status, created_at")
     .order("created_at", { ascending: false })
     .limit(200);
+  if (tipoValido) query = query.eq("kind", tipoValido);
+  const { data } = await query;
 
   // Contratação de cada briefing: etapa do projeto, pagamento e assinatura.
   const briefIds = (data ?? []).map((b) => b.id);
@@ -53,7 +56,7 @@ export default async function PlataformaBriefingsPage({ searchParams }: { search
     };
   };
 
-  const briefs: BriefRow[] = (data ?? []).filter((b) => !tipo || b.kind === tipo).map((b) => ({
+  const briefs: BriefRow[] = (data ?? []).map((b) => ({
     id: b.id,
     kindLabel: BRIEF_LABEL[b.kind as BriefKind] ?? b.kind,
     name: b.name,
@@ -109,20 +112,24 @@ export default async function PlataformaBriefingsPage({ searchParams }: { search
     <section className="py-10">
       <Container>
         <p className="text-xs font-semibold uppercase tracking-wide text-navy">Plataforma</p>
-        <h1 className="mt-2 text-3xl font-semibold text-ink">Pedidos de serviços</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-ink">{tipoValido ? `Pedidos de ${BRIEF_LABEL[tipoValido].toLowerCase()}` : "Pedidos de serviços"}</h1>
         <p className="mt-2 text-sm text-ink-soft">Briefings de todos os serviços (loja, site, imagens, vídeos, redes sociais, anúncios, robô e curso), com pagamento, assinatura e etapa de cada cliente. {novos} novo(s).</p>
-        <div className="mt-8">
-          <PrecosConfiguraveis precos={await getPrecosConfigurados()} precosApp={await getPrecosApp()} />
-        </div>
-        <div className="mt-8">
-          <PedidosAplicativos apps={pedidosApps} dominios={pedidosDominios} />
-        </div>
-        <div className="mt-8">
-          <LancarPedidoExistente />
-        </div>
-        <div className="mt-8">
-          <ConvidarClienteForm />
-        </div>
+        {!tipoValido && (
+          <>
+            <div className="mt-8">
+              <PrecosConfiguraveis precos={await getPrecosConfigurados()} precosApp={await getPrecosApp()} />
+            </div>
+            <div className="mt-8">
+              <PedidosAplicativos apps={pedidosApps} dominios={pedidosDominios} />
+            </div>
+            <div className="mt-8">
+              <LancarPedidoExistente />
+            </div>
+            <div className="mt-8">
+              <ConvidarClienteForm />
+            </div>
+          </>
+        )}
         <div className="mt-8">
           <BriefingsList briefs={briefs} />
         </div>

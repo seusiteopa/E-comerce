@@ -5,6 +5,7 @@ import Footer from "@/components/layout/Footer";
 import SiteChrome from "@/components/layout/SiteChrome";
 import CartDrawer from "@/components/loja/CartDrawer";
 import WelcomeCouponPopup from "@/components/loja/WelcomeCouponPopup";
+import AberturaLoja from "@/components/loja/AberturaLoja";
 import ThemeOverride from "@/components/layout/ThemeOverride";
 import { getSiteSettings } from "@/lib/data/site-settings";
 import { getHeaderUser } from "@/lib/auth/header-user";
@@ -53,6 +54,10 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
   return (
     <StoreBaseProvider value={base}>
     <>
+      <AberturaLoja
+        nome={currentStore.name}
+        iconeUrl={currentStore.is_platform_owned ? "/icons/loja-vecorion-512.png" : currentStore.logo_url}
+      />
       <ThemeOverride primaryColor={settings.theme_primary_color} accentColor={settings.theme_accent_color} />
       <SiteChrome user={headerUser} phrases={phrases} logoUrl={settings.logo_url} siteName={settings.site_name} />
       <main id="conteudo-principal" data-vitrine-cols={cols} style={{ paddingTop: "var(--site-chrome-height, 96px)" }}>

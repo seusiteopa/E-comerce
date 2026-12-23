@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     description:
       "Assinaturas com 90% OFF no primeiro mês: loja virtual, site personalizado, redes sociais, gestão de anúncios, curso, aplicativo e robô Instagram + WhatsApp.",
     url: "/servicos",
-    images: [{ url: "/plataforma/og-image", width: 1200, height: 630, alt: "Vecorion" }],
+    images: [{ url: "/social/og-vecorion-1200x630.jpg", width: 1200, height: 630, alt: "Vecorion" }],
   },
 };
 
