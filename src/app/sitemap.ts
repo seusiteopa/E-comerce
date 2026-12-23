@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getCurrentStore, getRequestOrigin } from "@/lib/store/current";
 import { cleanHost, isPlatformRootHost } from "@/lib/store/host";
 
@@ -63,7 +64,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       }));
 
-    return [...staticEntries, ...storeEntry, ...productEntries, ...categoryEntries];
+    // Indexação automática: toda loja ativa e todo site liberado entram
+    // sozinhos no sitemap assim que são publicados — o Google relê o
+    // sitemap periodicamente e descobre as URLs novas sem pedido manual.
+    let extraEntries: MetadataRoute.Sitemap = [];
+    if (isPlatformAddress) {
+      try {
+        const service = createSupabaseServiceClient();
+        const [{ data: lojas }, { data: sites }] = await Promise.all([
+          service.from("stores").select("id, slug, updated_at").eq("status", "ativa"),
+          service.from("service_briefs").select("site_slug, released_at").eq("kind", "site").not("site_slug", "is", null).not("released_at", "is", null),
+        ]);
+        const outrasLojas = (lojas ?? []).filter((l) => l.slug !== store.slug);
+        extraEntries = [
+          ...outrasLojas.map((l) => ({ url: `${origin}/lojas/${l.slug}`, lastModified: l.updated_at ? new Date(l.updated_at) : undefined, changeFrequency: "daily" as const, priority: 0.9 })),
+          ...(sites ?? []).map((site) => ({ url: `${origin}/sites/${site.site_slug}`, lastModified: site.released_at ? new Date(site.released_at) : undefined, changeFrequency: "weekly" as const, priority: 0.8 })),
+        ];
+        if (outrasLojas.length > 0) {
+          const { data: produtosLojas } = await service
+            .from("products")
+            .select("slug, updated_at, store_id")
+            .in("store_id", outrasLojas.map((l) => l.id))
+            .eq("status", "ativo")
+            .eq("hidden", false);
+          const slugPorLoja = new Map(outrasLojas.map((l) => [l.id, l.slug]));
+          extraEntries.push(
+            ...(produtosLojas ?? []).map((prod) => ({
+              url: `${origin}/lojas/${slugPorLoja.get(prod.store_id)}/produtos/${prod.slug}`,
+              lastModified: new Date(prod.updated_at),
+              changeFrequency: "weekly" as const,
+              priority: 0.7,
+            })),
+          );
+        }
+      } catch {
+        extraEntries = [];
+      }
+    }
+
+    return [...staticEntries, ...storeEntry, ...productEntries, ...categoryEntries, ...extraEntries];
   } catch {
     // Se o banco estiver indisponível no momento da geração, o sitemap
     // ainda assim retorna as rotas estáticas — melhor um sitemap parcial
