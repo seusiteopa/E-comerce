@@ -80,11 +80,15 @@ jobs:
 
       - name: Configurar Bubblewrap (JDK + Android SDK do runner)
         run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $SDK"
+          ls "$SDK"
           mkdir -p ~/.bubblewrap apk-build
           cat > ~/.bubblewrap/config.json <<EOF
-          {"jdkPath":"$JAVA_HOME","androidSdkPath":"$ANDROID_SDK_ROOT"}
+          {"jdkPath":"$JAVA_HOME","androidSdkPath":"$SDK"}
           EOF
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;34.0.0" "platforms;android-34" || true
 
       - name: Gerar twa-manifest a partir do pedido
         working-directory: apk-build
