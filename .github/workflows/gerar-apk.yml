@@ -159,7 +159,9 @@ jobs:
 
       - name: Compilar o APK (Bubblewrap)
         working-directory: apk-build
-        run: yes | bubblewrap build --skipPwaValidation
+        run: |
+          bubblewrap update --skipVersionUpgrade
+          yes y | script -qec "bubblewrap build --skipPwaValidation" /dev/null
 
       - name: Publicar o APK em Release e avisar o sistema
         working-directory: apk-build
