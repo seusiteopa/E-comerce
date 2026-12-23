@@ -18,8 +18,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     .maybeSingle();
   if (!store || store.status === "encerrada") return new Response("Não encontrado", { status: 404 });
   // Aplicativo gratuito por enquanto (decisão 23/12/2026): toda loja pode instalar.
+  // Ícone configurado pelo cliente no app tem prioridade sobre a logo da loja.
+  const { data: app } = await service
+    .from("client_apps")
+    .select("icon_url")
+    .eq("store_id", store.id)
+    .not("icon_url", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   return Response.json(
-    manifestLoja({ slug: store.slug, nome: store.name, descricao: store.description, logoUrl: store.logo_url }),
+    manifestLoja({ slug: store.slug, nome: store.name, descricao: store.description, logoUrl: app?.icon_url ?? store.logo_url }),
     {
       headers: {
         "content-type": "application/manifest+json; charset=utf-8",

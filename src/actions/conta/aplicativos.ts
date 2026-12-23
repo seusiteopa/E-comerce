@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createHash } from "crypto";
 import { z } from "zod";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { requirePlatformAdmin } from "@/lib/platform";
@@ -233,6 +234,59 @@ async function meuApp(userId: string, appId: string): Promise<ClientAppRow | nul
   const { data } = await service.from("client_apps").select("*").eq("id", appId).maybeSingle();
   const app = (data ?? null) as ClientAppRow | null;
   return app && app.user_id === userId ? app : null;
+}
+
+
+/** Dono do app ou administrador da plataforma (Loja Vecorion). */
+async function meuAppOuAdmin(userId: string, appId: string): Promise<ClientAppRow | null> {
+  const app = await meuApp(userId, appId);
+  if (app) return app;
+  const admin = await requirePlatformAdmin().then(() => true, () => false);
+  if (!admin) return null;
+  const service = createSupabaseServiceClient();
+  const { data } = await service.from("client_apps").select("*").eq("id", appId).maybeSingle();
+  return (data ?? null) as ClientAppRow | null;
+}
+
+/**
+ * Assinatura de upload do ícone do aplicativo: só o dono do app (ou o
+ * administrador, na Loja Vecorion) envia, direto do navegador ao Cloudinary,
+ * como logo/banner — sem passar pela Function.
+ */
+export async function assinaturaUploadIconeAppAction(appId: string): Promise<ActionResult<{ cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string }>> {
+  if (!idSchema.safeParse(appId).success) return actionError("Dados inválidos.");
+  const profile = await profileOrNull();
+  if (!profile) return actionError("Entre na sua conta para continuar.");
+  const app = await meuAppOuAdmin(profile.id, appId);
+  if (!app) return actionError("Aplicativo não encontrado.");
+  if (!(await rateLimit("icone-app", 20, 60 * 60))) return actionError(TOO_MANY_MESSAGE);
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) return actionError("Envio de imagem indisponível agora. Fale com a Vecorion.");
+  const folder = `apps/${app.id}/icone`;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHash("sha1").update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`).digest("hex");
+  return actionSuccess({ cloudName, apiKey, timestamp, signature, folder });
+}
+
+/** Salva o ícone escolhido pelo cliente; o manifest do app e da loja passa a usá-lo. */
+export async function atualizarIconeAppAction(appId: string, iconUrl: string): Promise<ActionResult<{ iconUrl: string }>> {
+  if (!idSchema.safeParse(appId).success) return actionError("Dados inválidos.");
+  const url = iconUrl.trim();
+  if (!/^https:\/\/[^\s]+$/.test(url) || url.length > 500) return actionError("Imagem inválida. Envie o ícone de novo.");
+  const profile = await profileOrNull();
+  if (!profile) return actionError("Entre na sua conta para continuar.");
+  const app = await meuAppOuAdmin(profile.id, appId);
+  if (!app) return actionError("Aplicativo não encontrado.");
+  const service = createSupabaseServiceClient();
+  const { error } = await service
+    .from("client_apps")
+    .update({ icon_url: url, updated_at: new Date().toISOString() })
+    .eq("id", app.id);
+  if (error) return actionError("Não foi possível salvar o ícone agora. Tente novamente.");
+  refresh();
+  return actionSuccess({ iconUrl: url });
 }
 
 /** Pedido de APK para baixar direto pelo navegador (a Vecorion gera o arquivo). */

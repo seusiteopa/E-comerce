@@ -124,6 +124,7 @@ export function resumoDoApp(com: AppComEstado | null) {
     id: com.app.id,
     slug: com.app.slug,
     name: com.app.name,
+    iconUrl: com.app.icon_url,
     estado: com.estado,
     apkStatus: com.app.apk_status,
     apkUrl: com.app.apk_url,

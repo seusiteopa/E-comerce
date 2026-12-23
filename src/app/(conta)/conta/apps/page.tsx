@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Smartphone, Store } from "lucide-react";
 import InstalarAppButton from "@/components/conta/InstalarAppButton";
+import IconeAppEditor from "@/components/conta/IconeAppEditor";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { formatarReais, primeiroMesCents } from "@/data/servicos";
 import { getPrecosApp } from "@/lib/billing/precos-servicos";
@@ -105,6 +106,7 @@ export default async function ContaAppsPage() {
                   {APK_STATUS_LABEL[app.apk_status] ?? app.apk_status} ·{" "}
                   {PLAY_STORE_STATUS_LABEL[app.play_store_status] ?? app.play_store_status}
                 </p>
+                <IconeAppEditor appId={app.id} nome={app.name} iconUrl={app.icon_url} />
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/app/${app.slug}`} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90">
                     Abrir / instalar

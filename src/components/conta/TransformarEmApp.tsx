@@ -12,6 +12,7 @@ import {
 } from "@/actions/conta/aplicativos";
 import { checkServicePaymentAction, type PixContratacao } from "@/actions/conta/servico-pagamento";
 import PagarAssinatura from "@/components/conta/PagarAssinatura";
+import IconeAppEditor from "@/components/conta/IconeAppEditor";
 import { formatarReais, primeiroMesCents } from "@/data/servicos";
 import {
   APP_ESTADO_LABEL,
@@ -26,6 +27,7 @@ export interface AppResumo {
   id: string;
   slug: string;
   name: string;
+  iconUrl: string | null;
   estado: AppEstado;
   apkStatus: string;
   apkUrl: string | null;
@@ -161,6 +163,8 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
           </button>
         </div>
       )}
+
+      {app && <IconeAppEditor appId={app.id} nome={nome} iconUrl={app.iconUrl} dark />}
 
       {app && estado === "aguardando_valor" && (
         <div className="flex flex-wrap items-center gap-3">
