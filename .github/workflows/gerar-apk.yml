@@ -83,6 +83,10 @@ jobs:
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "Android SDK: $SDK"
           ls "$SDK"
+          # Bubblewrap procura tools/ ou bin/ direto na raiz do SDK;
+          # no runner as ferramentas ficam em cmdline-tools/latest.
+          ln -sfn "$SDK/cmdline-tools/latest" "$SDK/tools" || sudo ln -sfn "$SDK/cmdline-tools/latest" "$SDK/tools"
+          ln -sfn "$SDK/cmdline-tools/latest/bin" "$SDK/bin" || sudo ln -sfn "$SDK/cmdline-tools/latest/bin" "$SDK/bin"
           mkdir -p ~/.bubblewrap apk-build
           cat > ~/.bubblewrap/config.json <<EOF
           {"jdkPath":"$JAVA_HOME","androidSdkPath":"$SDK"}
