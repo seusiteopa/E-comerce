@@ -47,7 +47,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const featured = featuredRows.map(mapToProduct);
   const all = allRows.map(mapToProduct);
 
-  const order = resolveHomeOrder(settings.home_order);
+  // Loja Vecorion (modelo): banner principal, destaques, secundários, catálogo.
+  const order = store.is_platform_owned ? resolveHomeOrder(undefined) : resolveHomeOrder(settings.home_order);
   const sections: Record<HomeSection, React.ReactNode> = {
     banner: <HomeBanner banners={banners} />,
     secundarios: secondaryBanners.length > 0 ? (
