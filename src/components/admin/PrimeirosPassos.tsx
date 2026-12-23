@@ -14,7 +14,7 @@ export default async function PrimeirosPassos() {
 
   const steps = [
     { done: (products ?? 0) > 0, label: "Cadastrar seus primeiros produtos", href: "/admin/produtos/novo" },
-    { done: conn?.status === "conectado", label: "Conectar sua conta do Mercado Pago (é ela que recebe as vendas)", href: "/admin/pagamentos" },
+    { done: store.is_platform_owned || conn?.status === "conectado", label: "Conectar sua conta do Mercado Pago (é ela que recebe as vendas)", href: "/admin/pagamentos" },
     { done: (hours ?? []).length > 0, label: "Definir o horário de funcionamento", href: "/admin/horario" },
     { done: Boolean(store.name && store.slug), label: "Conferir o nome e o endereço da loja", href: "/admin/loja" },
   ];

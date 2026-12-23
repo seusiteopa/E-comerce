@@ -3,10 +3,13 @@ import Container from "@/components/ui/Container";
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
 import CheckoutFlow from "@/components/checkout/CheckoutFlow";
 import StoreDeliveryNotice from "@/components/loja/StoreDeliveryNotice";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Finalizar compra" };
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
   return (
     <section className="py-16 sm:py-20">
       <Container>
@@ -15,7 +18,7 @@ export default function CheckoutPage() {
         <div className="mt-3"><StoreDeliveryNotice /></div>
 
         <div className="mt-10">
-          <CheckoutFlow />
+          <CheckoutFlow loggedIn={Boolean(user)} />
         </div>
       </Container>
     </section>

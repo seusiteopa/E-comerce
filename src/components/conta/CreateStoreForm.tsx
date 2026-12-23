@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Button from "@/components/ui/Button";
 import { createStoreAction } from "@/actions/stores";
 
@@ -27,6 +27,11 @@ export default function CreateStoreForm({ rootDomain, referralCode, needsCpf = f
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ storeUrl: string; subscriptionFailed: boolean } | null>(null);
   const [isPending, startTransition] = useTransition();
+  // O endereço do site só é conhecido no navegador; lê depois da primeira exibição para não divergir do servidor.
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    queueMicrotask(() => setOrigin(window.location.origin));
+  }, []);
 
   function handleSubmit() {
     setError(null);
@@ -98,7 +103,9 @@ export default function CreateStoreForm({ rootDomain, referralCode, needsCpf = f
           }}
           className={inputClass}
         />
-        <p className="mt-1 text-xs text-ink-soft">{rootDomain ? `${slug || "sua-loja"}.${rootDomain}` : "O endereço público é definido pelo administrador da plataforma."}</p>
+        <p className="mt-1 text-xs text-ink-soft">
+          Sua loja ficará em: <strong className="text-ink">{rootDomain ? `${slug || "sua-loja"}.${rootDomain}` : `${origin}/lojas/${slug || "sua-loja"}`}</strong>
+        </p>
       </div>
       <div>
         <label htmlFor="storeType" className="text-sm font-medium text-ink">Tipo de loja</label>

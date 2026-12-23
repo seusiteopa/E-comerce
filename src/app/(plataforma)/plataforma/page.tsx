@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Painel da plataforma — Vecorion", 
 
 const subscriptionLabel: Record<string, string> = {
   sem_assinatura: "—",
-  pendente: "Aguardando autorização",
+  pendente: "Sem assinatura por cartão",
   em_teste: "Mês grátis",
   ativa: "Ativa",
   pausada: "Pausada (MP)",
@@ -32,12 +32,16 @@ export default async function PlataformaPage() {
   }
 
   const service = createSupabaseServiceClient();
-  const [{ data: stores }, { data: billings }, { data: connections }, { data: orders }] = await Promise.all([
+  const [{ data: stores }, { data: billings }, { data: connections }, { data: orders }, { data: openInvoices }] = await Promise.all([
     service.from("stores").select("id, slug, name, status, custom_domain, is_platform_owned, created_at").order("created_at", { ascending: true }),
     service.from("store_billing").select("*"),
     service.from("store_payment_connections").select("store_id, status"),
     service.from("orders").select("store_id").eq("status", "pago"),
+    service.from("billing_invoices").select("store_id, due_date").eq("status", "aberta"),
   ]);
+  const today = new Date().toISOString().slice(0, 10);
+  // Loja atrasada = tem cobrança aberta vencida. É a mesma conta da tela de Cobranças.
+  const lateStores = new Set((openInvoices ?? []).filter((i) => i.due_date < today).map((i) => i.store_id));
 
   const billingByStore = new Map((billings ?? []).map((b) => [b.store_id, b]));
   const connectionByStore = new Map((connections ?? []).map((c) => [c.store_id, c.status]));
@@ -48,7 +52,7 @@ export default async function PlataformaPage() {
     (stores ?? []).map(async (s) => ({ ...s, url: await storeOrigin(s), billing: billingByStore.get(s.id) }))
   );
 
-  const late = rows.filter((r) => r.billing?.billing_status === "atrasada").length;
+  const late = rows.filter((r) => lateStores.has(r.id)).length;
   const paused = rows.filter((r) => r.status === "pausada").length;
 
   return (
@@ -61,12 +65,12 @@ export default async function PlataformaPage() {
         <a href="/plataforma/clientes" className="text-sm font-semibold text-navy hover:underline">Clientes e lojas →</a>
         <a href="/plataforma/pedidos" className="text-sm font-semibold text-navy hover:underline">Pedidos das lojas →</a>
         <a href="/plataforma/parceiros" className="text-sm font-semibold text-navy hover:underline">Agências →</a>
-        <a href="/plataforma/briefings" className="text-sm font-semibold text-navy hover:underline">Pedidos de serviço →</a>
+        <Link href="/plataforma/briefings" className="text-sm font-semibold text-navy hover:underline">Pedidos de serviço →</Link>
         <a href="/plataforma/sites" className="text-sm font-semibold text-navy hover:underline">Sites dos clientes →</a>
         <a href="/plataforma/imagem-compartilhamento" className="text-sm font-semibold text-navy hover:underline">Imagens da página inicial →</a>
       </div>
       <p className="mt-1 text-sm text-ink-soft">
-        {rows.length} loja(s) · {late} com mensalidade atrasada · {paused} pausada(s). Atraso não pausa a loja sozinho: você decide aqui.
+        {rows.length} {rows.length === 1 ? "loja" : "lojas"} · {late} com cobrança vencida · {paused} {paused === 1 ? "pausada" : "pausadas"}. Atraso não pausa a loja sozinho: você decide aqui.
       </p>
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-surface">
@@ -99,8 +103,8 @@ export default async function PlataformaPage() {
                       : `Comissão ${((b?.commission_bps ?? 0) / 100).toLocaleString("pt-BR")}%`}
                   </td>
                   <td className="p-4">{b?.plan === "mensalidade" ? subscriptionLabel[b.subscription_status] ?? b.subscription_status : "—"}</td>
-                  <td className={`p-4 font-medium ${b?.billing_status === "atrasada" ? "text-status-danger" : "text-ink"}`}>
-                    {b?.billing_status === "atrasada" ? "Atrasada" : "Em dia"}
+                  <td className={`p-4 font-medium ${lateStores.has(r.id) ? "text-status-danger" : "text-ink"}`}>
+                    {lateStores.has(r.id) ? "Atrasada" : "Em dia"}
                   </td>
                   <td className="p-4">{b?.plan === "mensalidade" && b.next_due_at ? formatDate(b.next_due_at) : "—"}</td>
                   <td className="p-4">{r.is_platform_owned ? "Conta principal" : connectionByStore.get(r.id) === "conectado" ? "Conectado" : "Não conectado"}</td>

@@ -31,7 +31,7 @@ export default async function PlataformaCobrancasPage() {
       .select("id, store_id, kind, description, due_date, period_start, amount_cents, status, paid_at")
       .order("due_date", { ascending: false })
       .limit(300),
-    service.from("stores").select("id, name, slug").eq("is_platform_owned", false),
+    service.from("stores").select("id, name, slug, is_platform_owned"),
   ]);
 
   const storeById = new Map((stores ?? []).map((s) => [s.id, s]));
@@ -41,7 +41,7 @@ export default async function PlataformaCobrancasPage() {
   const paidTotal = rows.filter((i) => i.status === "paga").reduce((sum, i) => sum + i.amount_cents, 0);
 
   // Lojas bloqueadas hoje: cobrança aberta com mais de 3 dias de atraso.
-  const blockedStores = (stores ?? []).filter((s) =>
+  const blockedStores = (stores ?? []).filter((s) => !s.is_platform_owned).filter((s) =>
     isBlockedByOverdue(rows.filter((i) => i.store_id === s.id).map((i) => ({ status: i.status, due_date: i.due_date })), today)
   );
 
@@ -65,7 +65,7 @@ export default async function PlataformaCobrancasPage() {
       </div>
 
       <div className="mt-8">
-        <SendChargeForm stores={(stores ?? []).map((st) => ({ id: st.id, name: st.name }))} />
+        <SendChargeForm stores={(stores ?? []).filter((st) => !st.is_platform_owned).map((st) => ({ id: st.id, name: st.name }))} />
       </div>
 
       <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-surface">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/lib/cart-context";
 import { registerCheckoutLeadAction } from "@/actions/checkout";
 import CheckoutStepper from "@/components/checkout/CheckoutStepper";
@@ -13,12 +13,19 @@ import CouponField from "@/components/carrinho/CouponField";
 
 type Step = "identificacao" | "endereco" | "frete" | "pagamento";
 
-export default function CheckoutFlow() {
+export default function CheckoutFlow({ loggedIn = false }: { loggedIn?: boolean }) {
   const { items, subtotal, coupon } = useCart();
   const hasPhysicalItem = useMemo(() => items.some((i) => i.type === "fisico"), [items]);
 
 
   const [step, setStep] = useState<Step>("identificacao");
+  // Quem já está logado não precisa se identificar de novo: avança uma única vez, assim que o carrinho carrega.
+  const autoAdvanced = useRef(false);
+  useEffect(() => {
+    if (!loggedIn || autoAdvanced.current || step !== "identificacao" || items.length === 0) return;
+    autoAdvanced.current = true;
+    setStep(hasPhysicalItem ? "endereco" : "pagamento");
+  }, [loggedIn, step, items.length, hasPhysicalItem]);
   // Quem chega ao pagamento já está identificado: guarda o carrinho para o lembrete de 1 hora, se não concluir.
   useEffect(() => {
     if (step !== "pagamento" || items.length === 0) return;
