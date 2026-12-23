@@ -9,7 +9,8 @@ import Container from "@/components/ui/Container";
 import ProductGrid from "@/components/loja/ProductGrid";
 import HomeBanner from "@/components/loja/HomeBanner";
 import HomeBannerCarousel from "@/components/loja/HomeBannerCarousel";
-import { getFeaturedProducts, getActiveProducts, getActiveCategories, mapToProduct } from "@/lib/data/catalog";
+import { categoriesWithProducts, getFeaturedProducts, getActiveProducts, getActiveCategories, mapToProduct } from "@/lib/data/catalog";
+import { getCurrentStore } from "@/lib/store/current";
 import CategoryFilterableGrid from "@/components/loja/CategoryFilterableGrid";
 import { getActiveBanners } from "@/lib/data/banners";
 import StoreStatusNotice from "@/components/loja/StoreStatusNotice";
@@ -32,7 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ carrinho?: string }> }) {
+  const { carrinho } = await searchParams;
   const [featuredRows, allRows, banners, secondaryBanners, categories] = await Promise.all([
     getFeaturedProducts(),
     getActiveProducts(),
@@ -41,6 +43,7 @@ export default async function HomePage() {
     getActiveCategories(),
   ]);
   const settings = await getSiteSettings();
+  const store = await getCurrentStore();
   const featured = featuredRows.map(mapToProduct);
   const all = allRows.map(mapToProduct);
 
@@ -71,7 +74,12 @@ export default async function HomePage() {
       <section className="pb-14 pt-2 sm:pb-20">
         <Container>
           <div className="mb-6"><StoreStatusNotice /></div>
-          <CategoryFilterableGrid products={all} categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} />
+          <CategoryFilterableGrid
+            products={all}
+            categories={categoriesWithProducts(categories, allRows).map((c) => ({ slug: c.slug, name: c.name }))}
+            physicalLabel={store.is_platform_owned ? "Eletrônicos" : "Produtos físicos"}
+            digitalLabel={store.is_platform_owned ? "E-books" : "Produtos digitais"}
+          />
         </Container>
       </section>
     ),
@@ -79,6 +87,13 @@ export default async function HomePage() {
 
   return (
     <>
+      {carrinho === "vazio" && (
+        <Container className="pt-6">
+          <p role="status" className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink">
+            Seu carrinho está vazio. Escolha um produto para continuar a compra.
+          </p>
+        </Container>
+      )}
       {order.map((key) => (
         <Fragment key={key}>{sections[key]}</Fragment>
       ))}

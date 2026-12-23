@@ -6,6 +6,7 @@ import { requireStoreFinanceAdmin } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { formatDate, formatCurrency } from "@/lib/format";
 import { invoiceTitle } from "@/lib/billing/avulsa";
+import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 
 export default async function AdminPagamentosPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | undefined }> }) {
   const { store } = await requireStoreFinanceAdmin();
@@ -19,9 +20,15 @@ export default async function AdminPagamentosPage({ searchParams }: { searchPara
     .eq("status", "aberta")
     .order("due_date", { ascending: true });
   const today = new Date().toISOString().slice(0, 10);
-  const { data: conn } = await supabase.from("store_payment_connections").select("status, provider_user_id, expires_at").eq("store_id", store.id).maybeSingle();
+  const { data: conn } = await supabase.from("store_payment_connections").select("status, provider_user_id, expires_at, access_token_encrypted").eq("store_id", store.id).maybeSingle();
 
-  const connected = conn?.status === "conectado";
+  const mp = paymentConnectionState({
+    isPlatformOwned: store.is_platform_owned,
+    platformTokenConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+    connectionStatus: conn?.status,
+    hasStoredToken: Boolean(conn?.access_token_encrypted),
+  });
+  const connected = mp.connected;
 
   return (
     <>
@@ -34,7 +41,11 @@ export default async function AdminPagamentosPage({ searchParams }: { searchPara
         <section className="rounded-2xl border border-line bg-surface p-6">
           <h2 className="text-base font-semibold text-ink">Receber pagamentos (Mercado Pago)</h2>
           {store.is_platform_owned ? (
-            <p className="mt-2 text-sm text-ink-soft">Esta é a loja principal da plataforma e usa a conta Mercado Pago principal.</p>
+            <p className="mt-2 text-sm text-ink-soft">
+              {connected
+                ? "Esta é a loja principal da plataforma e a conta Mercado Pago principal está conectada — ela recebe as vendas da loja."
+                : `Esta é a loja principal da plataforma, mas a conta Mercado Pago principal ainda não está configurada. ${mp.nextStep ?? ""}`}
+            </p>
           ) : connected ? (
             <>
               <p className="mt-2 text-sm text-ink-soft">

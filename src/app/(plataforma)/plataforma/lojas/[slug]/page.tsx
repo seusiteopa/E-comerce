@@ -6,6 +6,7 @@ import PlatformStoreActions from "@/components/admin/PlatformStoreActions";
 import { requirePlatformAdmin } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { formatDate } from "@/lib/format";
+import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 import StoreProfileForm from "@/components/admin/StoreProfileForm";
 import PlatformSettingsForm from "@/components/admin/PlatformSettingsForm";
 import DeleteStorePanel from "@/components/plataforma/DeleteStorePanel";
@@ -42,7 +43,7 @@ export default async function PlataformaLojaPage({ params }: { params: Promise<{
 
   const [{ data: billing }, { data: connection }, { count: paidCount }] = await Promise.all([
     service.from("store_billing").select("*").eq("store_id", store.id).maybeSingle(),
-    service.from("store_payment_connections").select("status").eq("store_id", store.id).maybeSingle(),
+    service.from("store_payment_connections").select("status, access_token_encrypted").eq("store_id", store.id).maybeSingle(),
     service.from("orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("status", "pago"),
   ]);
 
@@ -87,7 +88,12 @@ export default async function PlataformaLojaPage({ params }: { params: Promise<{
           <div><dt className="text-ink-soft">Plano</dt><dd className="font-medium text-ink">{mensalidade}</dd></div>
           <div><dt className="text-ink-soft">Assinatura</dt><dd className="font-medium text-ink">{subscriptionLabel[billing?.subscription_status ?? "sem_assinatura"] ?? billing?.subscription_status}</dd></div>
           <div><dt className="text-ink-soft">Mensalidade</dt><dd className="font-medium text-ink">{billing?.billing_status === "atrasada" ? "Atrasada" : "Em dia"}</dd></div>
-          <div><dt className="text-ink-soft">Mercado Pago</dt><dd className="font-medium text-ink">{store.is_platform_owned ? "Conta principal" : connection?.status === "conectado" ? "Conectado" : "Não conectado"}</dd></div>
+          <div><dt className="text-ink-soft">Mercado Pago</dt><dd className="font-medium text-ink">{paymentConnectionState({
+              isPlatformOwned: store.is_platform_owned,
+              platformTokenConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+              connectionStatus: connection?.status,
+              hasStoredToken: Boolean(connection?.access_token_encrypted),
+            }).label}</dd></div>
           <div><dt className="text-ink-soft">Vendas pagas</dt><dd className="font-medium text-ink">{paidCount ?? 0}</dd></div>
         </dl>
         <div className="mt-6">

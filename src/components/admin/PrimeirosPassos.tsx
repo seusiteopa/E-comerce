@@ -1,6 +1,7 @@
 import { requireStoreAdmin } from "@/lib/auth";
 import StoreLink from "@/components/store/StoreLink";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 
 /** Lista de primeiros passos do lojista. Some quando tudo estiver feito. */
 export default async function PrimeirosPassos() {
@@ -9,12 +10,26 @@ export default async function PrimeirosPassos() {
   const [{ count: products }, { data: hours }, { data: conn }] = await Promise.all([
     service.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id),
     service.from("store_hours").select("weekday").eq("store_id", store.id).limit(1),
-    service.from("store_payment_connections").select("status").eq("store_id", store.id).maybeSingle(),
+    service.from("store_payment_connections").select("status, access_token_encrypted").eq("store_id", store.id).maybeSingle(),
   ]);
 
+  // Conexão real: loja da plataforma usa a conta principal (token do servidor),
+  // mesmo sem linha de OAuth — nada de falso alarme com pedidos pagos antigos.
+  const mp = paymentConnectionState({
+    isPlatformOwned: store.is_platform_owned,
+    platformTokenConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+    connectionStatus: conn?.status,
+    hasStoredToken: Boolean(conn?.access_token_encrypted),
+  });
   const steps = [
     { done: (products ?? 0) > 0, label: "Cadastrar seus primeiros produtos", href: "/admin/produtos/novo" },
-    { done: store.is_platform_owned || conn?.status === "conectado", label: "Conectar sua conta do Mercado Pago (é ela que recebe as vendas)", href: "/admin/pagamentos" },
+    {
+      done: mp.connected,
+      label: mp.connected
+        ? `Mercado Pago: ${mp.label.toLowerCase()}`
+        : `Conectar sua conta do Mercado Pago (é ela que recebe as vendas)${mp.nextStep ? ` — ${mp.nextStep}` : ""}`,
+      href: "/admin/pagamentos",
+    },
     { done: (hours ?? []).length > 0, label: "Definir o horário de funcionamento", href: "/admin/horario" },
     { done: Boolean(store.name && store.slug), label: "Conferir o nome e o endereço da loja", href: "/admin/loja" },
   ];

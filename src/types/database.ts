@@ -59,6 +59,9 @@ export interface ProductRow {
   status: ProductStatus;
   featured: boolean;
   hidden: boolean;
+  /** Migration 037: ordem da vitrine e frete grátis embutido. */
+  display_order?: number;
+  free_shipping?: boolean;
   created_at: string;
   updated_at: string;
 }

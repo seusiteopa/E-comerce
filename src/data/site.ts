@@ -20,10 +20,12 @@ export const contact = {
   instagram: "https://instagram.com/vecorion",
 };
 
+// Navegação principal sem categorias: categoria vazia/legado não entra no menu.
 export const mainNav = [
   { label: "Início", href: "/" },
-  { label: "Produtos Físicos", href: "/categorias/produtos-fisicos" },
-  { label: "Produtos Digitais", href: "/categorias/produtos-digitais" },
+  { label: "Produtos", href: "/produtos" },
+  { label: "Serviços", href: "/servicos" },
+  { label: "FAQ", href: "/faq" },
 ];
 
 export function whatsappHref(message?: string, phoneOverride?: string) {

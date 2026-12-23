@@ -4,12 +4,27 @@ import { useState, useTransition } from "react";
 import Button from "@/components/ui/Button";
 import { createAddressAction } from "@/actions/enderecos";
 
+export interface GuestAddress {
+  zipCode: string;
+  street: string;
+  number: string;
+  complement?: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+}
+
 export default function AddressStep({
   onContinue,
   onBack,
+  guest = false,
+  freeShipping = false,
 }: {
-  onContinue: (addressId: string, zipCode: string) => void;
+  onContinue: (result: { addressId?: string; zipCode: string; guestAddress?: GuestAddress }) => void;
   onBack: () => void;
+  /** Visitante: o endereço vai só no pedido, sem salvar em conta. */
+  guest?: boolean;
+  freeShipping?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -17,10 +32,27 @@ export default function AddressStep({
   function handleSubmit(formData: FormData) {
     setError(null);
     const zipCode = String(formData.get("zipCode") ?? "");
+    if (guest) {
+      const guestAddress: GuestAddress = {
+        zipCode,
+        street: String(formData.get("street") ?? ""),
+        number: String(formData.get("number") ?? ""),
+        complement: String(formData.get("complement") ?? "") || undefined,
+        neighborhood: String(formData.get("neighborhood") ?? ""),
+        city: String(formData.get("city") ?? ""),
+        state: String(formData.get("state") ?? "").toUpperCase(),
+      };
+      if (!/^\d{5}-?\d{3}$/.test(zipCode) || guestAddress.state.length !== 2) {
+        setError("Confira o CEP e a sigla do estado (ex.: SP).");
+        return;
+      }
+      onContinue({ zipCode, guestAddress });
+      return;
+    }
     startTransition(async () => {
       const result = await createAddressAction(formData);
       if (result.success) {
-        onContinue(result.data.addressId, zipCode);
+        onContinue({ addressId: result.data.addressId, zipCode });
       } else {
         setError(result.error);
       }
@@ -30,6 +62,9 @@ export default function AddressStep({
   return (
     <div className="rounded-2xl border border-line bg-surface p-6">
       <h2 className="text-sm font-semibold text-ink">Endereço de entrega</h2>
+      {freeShipping && (
+        <p className="mt-1 text-xs text-ink-soft">Frete grátis embutido no preço · prazo de entrega de 4 a 7 semanas, com rastreio.</p>
+      )}
       <form action={handleSubmit} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
         <Field id="zipCode" label="CEP" className="sm:col-span-1" />
         <div className="sm:col-span-1" />
@@ -51,7 +86,7 @@ export default function AddressStep({
             Voltar
           </Button>
           <Button type="submit" className="flex-1" disabled={isPending}>
-            {isPending ? "Salvando..." : "Continuar para o frete"}
+            {isPending ? "Salvando..." : freeShipping ? "Continuar para o pagamento" : "Continuar para o frete"}
           </Button>
         </div>
       </form>

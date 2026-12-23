@@ -23,6 +23,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   if (!category) notFound();
 
   const productRows = await getProductsByCategory(slug);
+  // Categoria vazia/legado não é página viva: 404, fora de navegação e sitemap.
+  if (productRows.length === 0) notFound();
   const products = productRows.map(mapToProduct);
 
   return (

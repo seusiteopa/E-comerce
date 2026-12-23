@@ -8,7 +8,8 @@ import { Metadata } from "next";
 import Container from "@/components/ui/Container";
 import { CategoryBadge } from "@/components/ui/Badge";
 import PriceTag from "@/components/ui/PriceTag";
-import StoreDeliveryNotice from "@/components/loja/StoreDeliveryNotice";
+import ProductBadges from "@/components/loja/ProductBadges";
+import { cleanProductDescription, hasFreeShipping } from "@/lib/catalog/display";
 import ProductActions from "@/components/loja/ProductActions";
 import ShareProductButtons from "@/components/loja/ShareProductButtons";
 import FavoriteButton from "@/components/loja/FavoriteButton";
@@ -80,6 +81,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!productRow || productRow.hidden) notFound();
 
   const product = mapToProduct(productRow);
+  const description = cleanProductDescription(product.description, product.type);
+  const showPhysicalPolicy = product.type === "fisico" && hasFreeShipping(product);
   const category = await getCategoryBySlug(product.categorySlug);
   const relatedRows = await getRelatedProducts(productRow);
   const relatedProducts = relatedRows.map(mapToProduct);
@@ -129,10 +132,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <div className="mt-3">
                 <PriceTag price={product.price} promoPrice={product.promoPrice} size="lg" />
               </div>
-              <p className="mt-4 text-base leading-relaxed text-ink-soft">{product.description}</p>
+              <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-ink-soft">{description}</p>
 
-              <div className="mt-8">
-                <div className="mt-3"><StoreDeliveryNotice /></div>
+              <div className="mt-6">
+                <ProductBadges product={product} variant="page" />
+              </div>
+
+              <div className="mt-6">
                 <ProductActions product={product} groups={selectableGroups} />
                 <ShareProductButtons name={product.name} slug={product.slug} />
                 <FavoriteButton productId={product.id} initialFavorited={Boolean(favorite)} />
@@ -154,6 +160,41 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 </li>
               ))}
             </ul>
+          </Container>
+        </section>
+      )}
+
+      {(showPhysicalPolicy || product.type === "digital") && (
+        <section className="py-12 sm:py-16">
+          <Container className="max-w-3xl">
+            <h2 className="text-xl font-semibold text-ink">
+              {product.type === "digital" ? "Entrega digital" : "Entrega, troca e devolução"}
+            </h2>
+            {product.type === "digital" ? (
+              <ul className="mt-5 flex flex-col gap-3 text-sm leading-relaxed text-ink-soft">
+                <li>Entrega digital imediata após a confirmação do pagamento, pelo e-mail informado na compra.</li>
+                <li>Quem tem conta também encontra o arquivo na área de downloads.</li>
+                <li>Sem envio físico e sem frete. Se o arquivo não abrir ou vier incompleto, fale com o suporte: reenviamos ou reembolsamos.</li>
+              </ul>
+            ) : (
+              <ul className="mt-5 flex flex-col gap-3 text-sm leading-relaxed text-ink-soft">
+                <li>Produto internacional com <strong className="text-ink">frete grátis embutido</strong> no preço e <strong className="text-ink">prazo de entrega de 4 a 7 semanas</strong>, com rastreio.</li>
+                <li>Arrependimento em até <strong className="text-ink">7 dias corridos após o recebimento</strong>, com reembolso integral e devolução sem custo para você.</li>
+                <li>Defeito ou produto diferente do anunciado: troca, reenvio ou reembolso, sem custo para você.</li>
+                <li>Cancelamento antes do envio: reembolso integral pelo mesmo meio de pagamento.</li>
+              </ul>
+            )}
+            <p className="mt-5 text-sm text-ink-soft">
+              Detalhes em{" "}
+              <StoreLink href="/politicas/trocas-e-devolucao" className="font-semibold text-navy hover:underline">
+                Trocas e Devolução
+              </StoreLink>{" "}
+              e nos{" "}
+              <StoreLink href="/termos" className="font-semibold text-navy hover:underline">
+                Termos de Uso
+              </StoreLink>
+              .
+            </p>
           </Container>
         </section>
       )}

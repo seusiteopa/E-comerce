@@ -16,6 +16,8 @@
   --color-ink-soft: #4a4f5c;
   --color-navy: #173f82;
   --color-navy-deep: #0a0e17;
+  /* Ciano da identidade dark tech da Vecorion (destaque sobre fundo escuro) */
+  --color-ciano: #22d3ee;
   --color-farol: #e8a33e;
   --color-farol-deep: #c9832a;
   --color-paper: #fafaf8;
@@ -104,8 +106,73 @@ h1, h2, h3, h4 {
   }
 }
 
+/* Entrada suave de seções/cards. O bloco prefers-reduced-motion acima
+   já neutraliza a animação para quem pede menos movimento. */
+.animate-fade-slide {
+  animation: fadeSlide 0.45s ease-out both;
+}
+
 
 /* Colunas da vitrine escolhidas pelo lojista (1, 2 ou 3). Padrão: 2 no celular, 3 no tablet, 4 no computador. */
 [data-vitrine-cols="1"] .vitrine-grid { grid-template-columns: minmax(0, 1fr) !important; }
 [data-vitrine-cols="2"] .vitrine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 [data-vitrine-cols="3"] .vitrine-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+
+/* ---------------------------------------------------------------------------
+   Dark tech Vecorion (Etapa 1 — 23/12/2026): fundo escuro tecnológico com
+   gradiente, grade sutil e glow ciano. Motion respeita prefers-reduced-motion
+   (bloco no topo deste arquivo neutraliza animações/transições).
+--------------------------------------------------------------------------- */
+.dark-tech {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(34, 211, 238, 0.22), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 110%, rgba(23, 63, 130, 0.55), transparent 60%),
+    linear-gradient(160deg, #0a0e17 0%, #0d1526 55%, #0a0e17 100%);
+  color: #fff;
+  overflow: hidden;
+}
+.dark-tech::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(70% 90% at 50% 0%, black, transparent);
+  pointer-events: none;
+}
+.dark-tech::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.65), transparent);
+}
+
+.glow-ciano {
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 12px 40px -12px rgba(34, 211, 238, 0.45);
+}
+
+/* Card com microinteração: sobe, ganha borda ciano e sombra suave no hover. */
+.card-tech {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.card-tech:hover {
+  transform: translateY(-4px);
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 18px 40px -18px rgba(10, 14, 23, 0.35), 0 0 0 1px rgba(34, 211, 238, 0.25);
+}
+
+@keyframes floatGlow {
+  0%, 100% { transform: translateY(0); opacity: 0.85; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+.animate-float-glow {
+  animation: floatGlow 5s ease-in-out infinite;
+}

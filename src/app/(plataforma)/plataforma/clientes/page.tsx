@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Container from "@/components/ui/Container";
 import { requirePlatformPage } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 
 export const metadata: Metadata = { title: "Clientes e lojas", robots: { index: false, follow: false } };
 
@@ -10,10 +11,10 @@ export default async function PlataformaClientesPage() {
   const service = createSupabaseServiceClient();
   const { data: members } = await service
     .from("store_members")
-    .select("user_id, store_id, role, stores(name, slug, status)")
+    .select("user_id, store_id, role, stores(name, slug, status, is_platform_owned)")
     .eq("role", "dono");
-  const { data: conns } = await service.from("store_payment_connections").select("store_id, status");
-  const connByStore = new Map((conns ?? []).map((c) => [c.store_id, c.status]));
+  const { data: conns } = await service.from("store_payment_connections").select("store_id, status, access_token_encrypted");
+  const connByStore = new Map((conns ?? []).map((c) => [c.store_id, c]));
 
   const ownerIds = [...new Set((members ?? []).map((m) => m.user_id))];
   const { data: profiles } = ownerIds.length
@@ -24,10 +25,15 @@ export default async function PlataformaClientesPage() {
   type StoreLine = { name: string; slug: string; status: string; mp: string };
   const byOwner = new Map<string, { name: string; stores: StoreLine[] }>();
   for (const m of members ?? []) {
-    const st = m.stores as unknown as { name: string; slug: string; status: string } | null;
+    const st = m.stores as unknown as { name: string; slug: string; status: string; is_platform_owned: boolean } | null;
     if (!st) continue;
     const entry: { name: string; stores: StoreLine[] } = byOwner.get(m.user_id) ?? { name: nameOf.get(m.user_id) ?? "Cliente", stores: [] };
-    entry.stores.push({ name: st.name, slug: st.slug, status: st.status, mp: connByStore.get(m.store_id) === "conectado" ? "Mercado Pago conectado" : "Mercado Pago desconectado" });
+    entry.stores.push({ name: st.name, slug: st.slug, status: st.status, mp: `Mercado Pago: ${paymentConnectionState({
+        isPlatformOwned: st.is_platform_owned,
+        platformTokenConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+        connectionStatus: connByStore.get(m.store_id)?.status,
+        hasStoredToken: Boolean(connByStore.get(m.store_id)?.access_token_encrypted),
+      }).label.toLowerCase()}` });
     byOwner.set(m.user_id, entry);
   }
   const owners = [...byOwner.values()].sort((a, b) => a.name.localeCompare(b.name));

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { DEFAULT_STORE_SLUG, isPlatformRootHost, parseStoreHost } from "@/lib/store/host";
+import { DEFAULT_STORE_SLUG, cleanHost, isPlatformRootHost, parseStoreHost } from "@/lib/store/host";
 
 /**
  * Camada 1 de autorização (a camada 2 é o RLS no banco — Etapa 2/9).
@@ -50,6 +50,25 @@ function hasSupabaseSession(request: NextRequest): boolean {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  const isPlatformAddress = isPlatformRootHost(host) || cleanHost(host) === "localhost";
+
+  // URL canônica única (Etapa 1 — 23/12/2026): no endereço da plataforma, o
+  // produto mora em /lojas/<loja-padrão>/produtos/<slug> (endereço já
+  // divulgado nos anúncios). A rota duplicada da raiz redireciona de forma
+  // permanente, sem quebrar link nem imagem OG. Em domínio próprio/subdomínio
+  // de loja, a raiz continua sendo o endereço canônico daquela loja.
+  if (isPlatformAddress && /^\/(produtos|categorias)(\/.*)?$/.test(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/lojas/${DEFAULT_STORE_SLUG}${pathname}`;
+    return NextResponse.redirect(url, 308);
+  }
+  // Páginas legais novas são canônicas na raiz; as antigas /politicas/* redirecionam.
+  if (isPlatformAddress && (pathname === "/politicas/termos" || pathname === "/politicas/privacidade")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace("/politicas", "");
+    return NextResponse.redirect(url, 308);
+  }
 
   // /lojas/<loja>/...: reescreve para a rota da loja (áreas protegidas seguem o endereço direto).
   const lojaMatch = pathname.match(/^\/lojas\/([a-z0-9-]+)(\/.*)?$/);
@@ -58,6 +77,11 @@ export async function proxy(request: NextRequest) {
     const rest = lojaMatch[2] ?? "/";
     if (rest === "/conta" || rest.startsWith("/conta/") || rest === "/plataforma" || rest.startsWith("/plataforma/")) {
       return NextResponse.redirect(new URL(rest, request.url), 308);
+    }
+    if (slug === DEFAULT_STORE_SLUG && (rest === "/politicas/termos" || rest === "/politicas/privacidade")) {
+      const url = request.nextUrl.clone();
+      url.pathname = rest.replace("/politicas", "");
+      return NextResponse.redirect(url, 308);
     }
     // /admin dentro da loja: a permissão é conferida no layout do admin (login/home se não puder).
     const url = request.nextUrl.clone();
@@ -69,7 +93,6 @@ export async function proxy(request: NextRequest) {
 
   // Home no endereço da plataforma: mostra a página da plataforma.
   if (pathname === "/") {
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
     if (isPlatformRootHost(host)) {
       return NextResponse.rewrite(new URL("/plataforma-home", request.url), { request: { headers: sanitizedHeaders(request) } });
     }

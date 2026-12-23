@@ -34,6 +34,12 @@ export interface Product {
   // Campos específicos por tipo (Etapa 3: só o bloco relevante é preenchido)
   variations?: ProductVariation[]; // físico
   digitalFormat?: string; // digital
+  /** Frete grátis embutido no preço (eletrônicos). Ausente antes da migration 037. */
+  freeShipping?: boolean;
+  /** Tem grupos de opções (tamanho, adicionais...) que exigem escolha na página. */
+  hasOptions?: boolean;
+  /** Ordem na vitrine, definida arrastando no admin. */
+  displayOrder?: number;
   serviceIncludes?: string[]; // serviço
 }
 
@@ -82,6 +88,8 @@ export interface CartItem {
   quantity: number;
   unitPrice: number;
   image: string;
+  /** Frete grátis embutido (eletrônico): checkout não calcula frete. */
+  freeShipping?: boolean;
 }
 
 export interface FaqItem {

@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { createProductAction, updateProductAction, deleteProductImageAction } from "@/actions/admin/produtos";
+import { reorderProductMediaAction } from "@/actions/admin/reordenar";
 import { uploadFileToCloudinary } from "@/lib/cloudinary-client";
 import { uploadDigitalFileToCloudinary } from "@/lib/cloudinary-client";
 import { CategoryRow, ProductRow } from "@/types/database";
@@ -43,6 +44,8 @@ export default function ProductForm({
   );
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [media, setMedia] = useState(existingMedia);
+  const [dragMediaId, setDragMediaId] = useState<string | null>(null);
+  const [mediaOrderStatus, setMediaOrderStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [hiddenChecked, setHiddenChecked] = useState(product?.hidden ?? false);
@@ -104,6 +107,38 @@ export default function ProductForm({
         setError(result.error);
       }
     });
+  }
+
+  // Arrastar para reordenar as mídias: imagem principal → vídeo em 2º → demais.
+  function saveMediaOrder(next: ExistingMedia[]) {
+    setMedia(next);
+    if (!product) return;
+    setMediaOrderStatus("Salvando ordem das mídias...");
+    startTransition(async () => {
+      const result = await reorderProductMediaAction(product.id, next.map((m) => m.id));
+      setMediaOrderStatus(result.success ? "Ordem das mídias salva — é a ordem exibida na loja." : result.error);
+    });
+  }
+
+  function moveMedia(id: string, direction: -1 | 1) {
+    const index = media.findIndex((m) => m.id === id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= media.length) return;
+    const next = [...media];
+    [next[index], next[target]] = [next[target], next[index]];
+    saveMediaOrder(next);
+  }
+
+  function dropMediaOn(targetId: string) {
+    if (!dragMediaId || dragMediaId === targetId) return;
+    const from = media.findIndex((m) => m.id === dragMediaId);
+    const to = media.findIndex((m) => m.id === targetId);
+    if (from < 0 || to < 0) return;
+    const next = [...media];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setDragMediaId(null);
+    saveMediaOrder(next);
   }
 
   function handleRemoveMedia(imageId: string) {
@@ -223,6 +258,16 @@ export default function ProductForm({
         </div>
       )}
 
+      {type === "fisico" && (
+        <label className="flex items-start gap-2 text-sm text-ink">
+          <input type="checkbox" name="freeShipping" defaultChecked={product?.free_shipping ?? product?.category_slug === "eletronicos"} className="mt-0.5 h-4 w-4 accent-[#173F82]" />
+          <span>
+            Frete grátis embutido no preço
+            <span className="block text-xs text-ink-soft">Mostra os selos “frete grátis” e “prazo de 4 a 7 semanas” e o checkout não calcula frete.</span>
+          </span>
+        </label>
+      )}
+
       <div className="flex flex-wrap gap-6">
          <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" name="featured" defaultChecked={product?.featured} className="h-4 w-4 accent-[#173F82]" />
@@ -310,27 +355,54 @@ export default function ProductForm({
 
       {isEdit && media.length > 0 && (
         <div>
-          <p className="text-sm font-medium text-ink">Mídias atuais</p>
+          <p className="text-sm font-medium text-ink">Mídias atuais — arraste para reordenar</p>
+          <p className="mt-1 text-xs text-ink-soft">
+            Ordem ideal: imagem principal → vídeo em 2º → demais imagens. A ordem salva é a exibida na loja.
+          </p>
           <div className="mt-2 flex flex-wrap gap-3">
-            {media.map((item) => (
-              <div key={item.id} className="relative h-20 w-20 overflow-hidden rounded-lg border border-line">
-                {item.media_type === "video" ? (
-                  <video src={item.url} className="h-full w-full object-cover" muted />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.url} alt="" className="h-full w-full object-cover" />
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveMedia(item.id)}
-                  aria-label="Remover mídia"
-                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white"
+            {media.map((item, index) => (
+              <div key={item.id} className="flex flex-col items-center gap-1">
+                <div
+                  draggable
+                  onDragStart={() => setDragMediaId(item.id)}
+                  onDragEnd={() => setDragMediaId(null)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => dropMediaOn(item.id)}
+                  className={`relative h-20 w-20 cursor-grab overflow-hidden rounded-lg border border-line transition ${
+                    dragMediaId === item.id ? "opacity-50" : ""
+                  }`}
                 >
-                  ×
-                </button>
+                  {item.media_type === "video" ? (
+                    <video src={item.url} className="h-full w-full object-cover" muted />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.url} alt="" className="h-full w-full object-cover" />
+                  )}
+                  <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[11px] font-semibold text-white">
+                    {index + 1}
+                  </span>
+                  {item.media_type === "video" && (
+                    <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">vídeo</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMedia(item.id)}
+                    aria-label="Remover mídia"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white"
+                  >
+                    ×
+                  </button>
+                </div>
+                <span className="flex gap-1">
+                  <button type="button" onClick={() => moveMedia(item.id, -1)} disabled={index === 0} aria-label="Mover mídia para trás" className="flex h-6 w-6 items-center justify-center rounded border border-line text-xs disabled:opacity-40">←</button>
+                  <button type="button" onClick={() => moveMedia(item.id, 1)} disabled={index === media.length - 1} aria-label="Mover mídia para frente" className="flex h-6 w-6 items-center justify-center rounded border border-line text-xs disabled:opacity-40">→</button>
+                </span>
               </div>
             ))}
           </div>
+          {mediaOrderStatus && (
+            <p role="status" className="mt-2 text-sm text-ink-soft">{mediaOrderStatus}</p>
+          )}
         </div>
       )}
 

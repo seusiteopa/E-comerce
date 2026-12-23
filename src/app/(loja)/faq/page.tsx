@@ -7,7 +7,11 @@ import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import { faqItems } from "@/data/faq";
 import { getSiteSettings } from "@/lib/data/site-settings";
 
-export const metadata: Metadata = { title: "Perguntas Frequentes" };
+export const metadata: Metadata = {
+  title: "Perguntas Frequentes",
+  description: "E-books, eletrônicos, frete grátis e prazo de 4 a 7 semanas, Pix, assinaturas com 90% OFF no primeiro mês e Pix Automático.",
+  alternates: { canonical: "/faq" },
+};
 
 const topics = Array.from(new Set(faqItems.map((f) => f.topic)));
 

@@ -9,6 +9,8 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { signUpSchema, loginSchema } from "@/lib/validation/schemas";
 import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
+import { safeInternalPath } from "@/lib/auth/redirect";
+import { getRequestOrigin } from "@/lib/store/current";
 
 /**
  * Cadastro e login só são exigidos no momento do checkout (decisão da
@@ -16,6 +18,10 @@ import { logger } from "@/lib/logger";
  * do checkout ou das páginas /login e /cadastro.
  */
 export async function signUpAction(formData: FormData): Promise<ActionResult> {
+  // Aceite dos termos é obrigatório no cadastro.
+  if (formData.get("termsAccepted") !== "on") {
+    return actionError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.");
+  }
   const parsed = signUpSchema.safeParse({
     fullName: formData.get("fullName"),
     email: formData.get("email"),
@@ -27,11 +33,34 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signUp({
+  const returnTo = safeInternalPath(String(formData.get("redirecionar") ?? ""), "/conta");
+  const origin = await getRequestOrigin().catch(() => null);
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { full_name: parsed.data.fullName } },
+    options: {
+      data: {
+        full_name: parsed.data.fullName,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: "2026-12-23",
+      },
+      // Confirmação por e-mail volta para a página de origem, sem perder o contexto.
+      emailRedirectTo: origin ? `${origin}/auth/callback?next=${encodeURIComponent(returnTo)}` : undefined,
+    },
   });
+
+  // Registra o aceite no perfil quando já há sessão (sem confirmação pendente).
+  if (!error && data.user) {
+    const service = createSupabaseServiceClient();
+    await service
+      .from("profiles")
+      .update({ terms_accepted_at: new Date().toISOString() })
+      .eq("id", data.user.id)
+      .then(
+        () => undefined,
+        () => undefined // coluna da migration 037; o aceite já fica nos metadados do usuário
+      );
+  }
 
   if (error) {
     logger.warn("Falha no cadastro de cliente", { reason: error.message });

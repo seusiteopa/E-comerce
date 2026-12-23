@@ -34,8 +34,8 @@ export default async function BriefingPage({ params }: { params: Promise<{ kind:
           <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
             <p className="text-sm text-ink">Para enviar o briefing e acompanhar a produção, entre na sua conta ou crie uma. É rápido.</p>
             <Link href={`/login?redirecionar=${back}`} className="rounded-full bg-navy px-5 py-3 text-center text-sm font-semibold text-white hover:opacity-90">Entrar</Link>
-            <Link href="/cadastro" className="rounded-full border border-line px-5 py-3 text-center text-sm font-semibold text-ink hover:bg-paper">Criar minha conta</Link>
-            <p className="text-xs text-ink-soft">Depois de criar a conta, volte a esta página para enviar o briefing.</p>
+            <Link href={`/cadastro?redirecionar=${back}`} className="rounded-full border border-line px-5 py-3 text-center text-sm font-semibold text-ink hover:bg-paper">Criar minha conta</Link>
+            <p className="text-xs text-ink-soft">Depois de entrar ou criar a conta, você volta automaticamente para este briefing.</p>
           </div>
         )}
       </Container>

@@ -12,6 +12,7 @@ import { Product } from "@/types";
 import Button from "@/components/ui/Button";
 import VariationPicker from "@/components/loja/VariationPicker";
 import { useCart } from "@/lib/cart-context";
+import { hasFreeShipping } from "@/lib/catalog/display";
 
 const ctaLabelByType: Record<Product["type"], string> = {
   fisico: "Adicionar ao carrinho",
@@ -69,6 +70,7 @@ export default function ProductActions({ product, groups = [] }: { product: Prod
       quantity,
       unitPrice: (product.promoPrice ?? product.price) + optionExtra,
       image: product.images[0]?.url ?? "/placeholder-product.svg",
+      freeShipping: hasFreeShipping(product),
     };
   }
 
@@ -102,7 +104,7 @@ export default function ProductActions({ product, groups = [] }: { product: Prod
 
   return (
     <div className="flex flex-col gap-5">
-      {!hasChoiceGroups && product.variations && product.variations.length > 0 && (
+      {!hasChoiceGroups && product.variations && product.variations.length > 1 && (
         <VariationPicker
           variations={product.variations}
           selectedId={selectedVariationId}
@@ -164,7 +166,7 @@ export default function ProductActions({ product, groups = [] }: { product: Prod
 
       {product.type === "digital" && (
         <p className="text-xs text-ink-soft">
-          Após a confirmação do pagamento, o link de download fica disponível na sua conta.
+          Entrega digital imediata após a confirmação do pagamento: o link de download vai para o seu e-mail e fica na sua conta, se você tiver uma. Sem envio físico.
         </p>
       )}
     </div>

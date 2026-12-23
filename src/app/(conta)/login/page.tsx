@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import LoginView from "@/components/conta/LoginView";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = {
+  title: "Entrar",
+  description: "Entre na sua conta Vecorion: lojas, sites, compras, downloads e assinaturas em um só lugar.",
+};
 
 /** Quem já está logado não vê a tela de login: vai para o destino pedido ou para a própria conta. */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirecionar?: string }> }) {

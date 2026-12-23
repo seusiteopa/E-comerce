@@ -89,24 +89,29 @@ export async function createProductAction(formData: FormData): Promise<ActionRes
     return actionError("Selecione uma categoria ou informe o nome de uma categoria nova.");
   }
 
-  const { data: product, error } = await supabase
+  const productInsert = {
+    store_id: storeId,
+    slug,
+    name: parsed.data.name,
+    type: parsed.data.type,
+    category_slug: categorySlug,
+    short_description: parsed.data.shortDescription ?? null,
+    description: parsed.data.description,
+    price: parsed.data.price,
+    promo_price: parsed.data.promoPrice ?? null,
+    status: parsed.data.status,
+    featured: parsed.data.featured,
+    hidden: parsed.data.hidden,
+  };
+  // free_shipping é da migration 037; sem ela, cadastra sem a coluna.
+  let { data: product, error } = await supabase
     .from("products")
-    .insert({
-      store_id: storeId,
-      slug,
-      name: parsed.data.name,
-      type: parsed.data.type,
-      category_slug: categorySlug,
-      short_description: parsed.data.shortDescription ?? null,
-      description: parsed.data.description,
-      price: parsed.data.price,
-      promo_price: parsed.data.promoPrice ?? null,
-      status: parsed.data.status,
-      featured: parsed.data.featured,
-      hidden: parsed.data.hidden,
-    })
+    .insert({ ...productInsert, free_shipping: formData.get("freeShipping") === "on" })
     .select()
     .single();
+  if (error) {
+    ({ data: product, error } = await supabase.from("products").insert(productInsert).select().single());
+  }
 
   if (error || !product) {
     logger.error("Erro ao criar produto", { error: error?.message });
@@ -230,22 +235,27 @@ export async function updateProductAction(productId: string, formData: FormData)
     return actionError("Selecione uma categoria ou informe o nome de uma categoria nova.");
   }
 
-  const { error } = await supabase
+  const productUpdate = {
+    name: parsed.data.name,
+    type: parsed.data.type,
+    category_slug: categorySlug,
+    short_description: parsed.data.shortDescription ?? null,
+    description: parsed.data.description,
+    price: parsed.data.price,
+    promo_price: parsed.data.promoPrice ?? null,
+    status: parsed.data.status,
+    featured: parsed.data.featured,
+    hidden: parsed.data.hidden,
+    updated_at: new Date().toISOString(),
+  };
+  let { error } = await supabase
     .from("products")
-    .update({
-      name: parsed.data.name,
-      type: parsed.data.type,
-      category_slug: categorySlug,
-      short_description: parsed.data.shortDescription ?? null,
-      description: parsed.data.description,
-      price: parsed.data.price,
-      promo_price: parsed.data.promoPrice ?? null,
-      status: parsed.data.status,
-      featured: parsed.data.featured,
-      hidden: parsed.data.hidden,
-      updated_at: new Date().toISOString(),
-    })
+    .update({ ...productUpdate, free_shipping: formData.get("freeShipping") === "on" })
     .eq("id", productId).eq("store_id", storeId);
+  if (error) {
+    // Migration 037 ainda não aplicada: salva sem a coluna nova.
+    ({ error } = await supabase.from("products").update(productUpdate).eq("id", productId).eq("store_id", storeId));
+  }
 
   if (error) {
     logger.error("Erro ao atualizar produto", { productId, error: error.message });

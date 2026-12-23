@@ -29,7 +29,7 @@ export default async function CriarLojaPage({ searchParams }: { searchParams: Pr
         ) : (
           <div className="mt-8 flex flex-col gap-3 text-sm text-ink">
             <p>Primeiro, entre ou crie sua conta. Depois volte aqui para cadastrar a loja.</p>
-            <Link href="/cadastro" className="font-semibold text-navy underline">Criar conta</Link>
+            <Link href="/cadastro?redirecionar=/criar-loja" className="font-semibold text-navy underline">Criar conta</Link>
             <Link href="/login?redirecionar=/criar-loja" className="font-semibold text-navy underline">Já tenho conta — entrar</Link>
           </div>
         )}

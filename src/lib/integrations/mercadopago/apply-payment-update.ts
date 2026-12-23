@@ -112,15 +112,15 @@ async function handleApproved(supabase: any, order: any, orderId: string, skipEm
     }
   }
 
-  // Geração de link de download para itens digitais.
+  // Geração de link de download para itens digitais. O link vai no e-mail
+  // de confirmação — é a entrega de quem comprou como visitante, sem conta.
   const digitalItems = order.order_items.filter((i: { product_type_snapshot: string }) => i.product_type_snapshot === "digital");
+  const downloadLinks: { name: string; link: string }[] = [];
   for (const item of digitalItems) {
     const link = await generateDigitalDownloadLink(item.product_id);
     if (link) {
+      downloadLinks.push({ name: item.product_name_snapshot, link });
       logger.info("Link de download gerado", { orderId, productId: item.product_id });
-      // O link fica disponível para a área do cliente buscar sob demanda
-      // (gerado novamente a cada acesso, não armazenado — expira em 7 dias
-      // por chamada, conforme lib/integrations/storage/digital-delivery.ts).
     }
   }
 
@@ -130,11 +130,11 @@ async function handleApproved(supabase: any, order: any, orderId: string, skipEm
     if (skipEmail || !order.payer_email) throw new SkipEmail();
     await sendTransactionalEmail({
       event: "pagamento_aprovado",
-      to: { email: order.payer_email ?? "", name: order.profiles?.full_name ?? "Cliente" },
+      to: { email: order.payer_email ?? "", name: order.customer_name ?? order.profiles?.full_name ?? "Cliente" },
       data: {
         orderId,
-        customerName: order.profiles?.full_name ?? "Cliente",
-        extraMessage: buildExtraMessageByItemTypes(order.order_items),
+        customerName: order.customer_name ?? order.profiles?.full_name ?? "Cliente",
+        extraMessage: buildExtraMessageByItemTypes(order.order_items, downloadLinks),
       },
     });
   } catch (error) {
@@ -151,12 +151,25 @@ async function handleApproved(supabase: any, order: any, orderId: string, skipEm
 
 class SkipEmail extends Error {}
 
-function buildExtraMessageByItemTypes(items: { product_type_snapshot: string }[]): string {
+function buildExtraMessageByItemTypes(
+  items: { product_type_snapshot: string }[],
+  downloadLinks: { name: string; link: string }[] = []
+): string {
   const hasDigital = items.some((i) => i.product_type_snapshot === "digital");
   const hasPhysical = items.some((i) => i.product_type_snapshot === "fisico");
 
   const parts: string[] = [];
-  if (hasDigital) parts.push("Seus downloads já estão disponíveis na sua conta.");
-  if (hasPhysical) parts.push("Seu pedido está sendo preparado para envio.");
+  if (hasDigital && downloadLinks.length > 0) {
+    parts.push(
+      "Seu e-book já está liberado para download: " +
+        downloadLinks.map((d) => `${d.name}: ${d.link}`).join(" · ") +
+        ". Guarde este e-mail — quem tem conta também encontra o arquivo na área de downloads."
+    );
+  } else if (hasDigital) {
+    parts.push("Seu produto digital foi liberado. Se o link de download não chegar, fale com o suporte informando o número do pedido.");
+  }
+  if (hasPhysical) {
+    parts.push("Seu produto físico tem frete grátis embutido e prazo de entrega de 4 a 7 semanas; você recebe o rastreio para acompanhar.");
+  }
   return parts.join(" ");
 }

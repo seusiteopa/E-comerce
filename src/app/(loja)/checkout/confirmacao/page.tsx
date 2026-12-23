@@ -4,6 +4,8 @@ import Container from "@/components/ui/Container";
 import { LinkButton } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Badge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import Link from "next/link";
 import { getCurrentStore } from "@/lib/store/current";
 
 export const metadata: Metadata = { title: "Confirmação do pedido" };
@@ -24,7 +26,10 @@ export default async function ConfirmacaoPage({ searchParams }: ConfirmacaoPageP
     );
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabaseAuth = await createSupabaseServerClient();
+  const { data: { user } } = await supabaseAuth.auth.getUser();
+  // O id do pedido (uuid) é a chave de acesso do visitante à confirmação.
+  const supabase = createSupabaseServiceClient();
   const { id: storeId } = await getCurrentStore();
   const { data: order } = await supabase
     .from("orders")
@@ -48,9 +53,24 @@ export default async function ConfirmacaoPage({ searchParams }: ConfirmacaoPageP
               <span className="text-sm text-ink-soft">Status do pagamento</span>
               <StatusPill status={order.payments?.[0]?.status ?? "pendente"} kind="payment" />
             </div>
-            <p className="mt-4 text-xs text-ink-soft">
-              A confirmação final do pagamento pode levar alguns instantes (especialmente Pix e boleto).
-              Você pode acompanhar em <StoreLink href="/conta/pedidos" className="text-navy hover:underline">Meus Pedidos</StoreLink>.
+            <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+              A confirmação do pagamento pode levar alguns instantes. E-book é entregue no e-mail informado na
+              compra, assim que o Pix é confirmado; eletrônico tem frete grátis embutido e prazo de 4 a 7 semanas,
+              com rastreio.
+              {user ? (
+                <>
+                  {" "}Você pode acompanhar em{" "}
+                  <StoreLink href="/conta/pedidos" className="text-navy hover:underline">Meus Pedidos</StoreLink>.
+                </>
+              ) : (
+                <>
+                  {" "}Quer acompanhar pedidos e downloads?{" "}
+                  <Link href="/cadastro?redirecionar=/conta/pedidos" className="font-semibold text-navy hover:underline">
+                    Crie sua conta
+                  </Link>{" "}
+                  com o mesmo e-mail da compra — é opcional.
+                </>
+              )}
             </p>
           </div>
         ) : (

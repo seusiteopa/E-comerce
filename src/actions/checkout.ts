@@ -95,15 +95,19 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
     return actionError("Não foi possível processar seu carrinho. Atualize a página e tente novamente.");
   }
 
-  let profile;
+  // Checkout sem login de verdade: quem está logado compra com a conta;
+  // visitante compra informando só nome/e-mail (e endereço, se for físico).
+  let profile: Awaited<ReturnType<typeof requireAuthenticatedProfile>> | null = null;
   try {
     profile = await requireAuthenticatedProfile();
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return actionError("Faça login para finalizar a compra.");
+    if (!(error instanceof UnauthorizedError)) throw error;
+    if (!parsed.data.guest) {
+      return actionError("Informe seu nome e e-mail para finalizar a compra, ou entre na sua conta.");
     }
-    throw error;
   }
+  const guest = profile ? null : parsed.data.guest!;
+  const customerName = profile?.full_name ?? guest!.name;
 
   const store = await getCurrentStore();
   const storeId = store.id;
@@ -114,7 +118,8 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   }
 
   // Fora do horário de funcionamento a loja não finaliza pedido (a navegação continua).
-  const openStatus = await getStoreOpenStatus(storeId);
+  // A loja da plataforma é online 24h e não tem horário de fechamento.
+  const openStatus = store.is_platform_owned ? { open: true, opensAt: null } : await getStoreOpenStatus(storeId);
   if (!openStatus.open) {
     return actionError(
       openStatus.opensAt
@@ -138,9 +143,8 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
     return actionError("Não foi possível iniciar o pagamento agora. Tente novamente em instantes.");
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const payerEmail = user?.email ?? "";
+  const supabase = profile ? await createSupabaseServerClient() : createSupabaseServiceClient();
+  const payerEmail = profile ? (await (await createSupabaseServerClient()).auth.getUser()).data.user?.email ?? "" : guest!.email;
 
   const productIds = parsed.data.items.map((i) => i.productId);
   const { data: products, error: productsError } = await supabase
@@ -155,9 +159,11 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   }
 
   const variationIds = parsed.data.items.map((i) => i.variationId).filter(Boolean) as string[];
-  const { data: variations } = variationIds.length
-    ? await supabase.from("product_variations").select("*").in("id", variationIds)
+  const physicalProductIds = (products as ProductRow[]).filter((p) => p.type === "fisico").map((p) => p.id);
+  const { data: variations } = physicalProductIds.length
+    ? await supabase.from("product_variations").select("*").in("product_id", physicalProductIds)
     : { data: [] as ProductVariationRow[] };
+  void variationIds;
 
   const orderItemsToInsert: {
     product_id: string;
@@ -216,11 +222,16 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
 
     const unitPrice = Number(product.promo_price ?? product.price);
 
+    let resolvedVariationId = item.variationId ?? null;
     if (product.type === "fisico") {
-      const variation = (variations as ProductVariationRow[]).find((v) => v.id === item.variationId && v.product_id === product.id);
+      const productVariations = (variations as ProductVariationRow[]).filter((v) => v.product_id === product.id);
+      const variation =
+        productVariations.find((v) => v.id === item.variationId) ??
+        (productVariations.length === 1 ? productVariations[0] : undefined);
       if (!variation) {
         return actionError(`Selecione uma variação válida para "${product.name}".`);
       }
+      resolvedVariationId = variation.id;
       if (variation.stock < item.quantity) {
         return actionError(`Estoque insuficiente para "${product.name}" (disponível: ${variation.stock}).`);
       }
@@ -229,7 +240,7 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
     const linePrice = unitPrice + optionExtra;
     orderItemsToInsert.push({
       product_id: product.id,
-      variation_id: item.variationId ?? null,
+      variation_id: resolvedVariationId,
       product_name_snapshot: optionLabels.length > 0 ? `${product.name} (${optionLabels.join(", ")})` : product.name,
       product_type_snapshot: product.type,
       unit_price_snapshot: linePrice,
@@ -240,9 +251,15 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   }
 
   const needsAddress = orderRequiresAddress(itemTypes);
-  if (needsAddress && !parsed.data.addressId) {
+  if (needsAddress && !parsed.data.addressId && !parsed.data.guestAddress) {
     return actionError("Informe um endereço de entrega para os itens físicos do seu carrinho.");
   }
+  // Frete grátis embutido: todos os físicos do carrinho já incluem o frete
+  // no preço (eletrônicos internacionais) — nada de calcular Correios.
+  const physicalProducts = (products as ProductRow[]).filter((p) => p.type === "fisico");
+  const allPhysicalFreeShipping =
+    physicalProducts.length > 0 &&
+    physicalProducts.every((p) => p.free_shipping === true || (p.free_shipping === undefined && p.category_slug === "eletronicos"));
 
   let discount = 0;
   if (parsed.data.couponCode) {
@@ -257,12 +274,14 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
       return actionError("Cupom inválido.");
     }
 
-    const { count: previousUsage } = await supabase
+    const usageQuery = supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
       .eq("store_id", storeId)
-      .eq("profile_id", profile.id)
       .eq("coupon_code", coupon.code);
+    const { count: previousUsage } = profile
+      ? await usageQuery.eq("profile_id", profile.id)
+      : await usageQuery.eq("payer_email", payerEmail);
 
     const validation = validateCoupon({
       coupon,
@@ -278,24 +297,40 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
     discount = validation.discountAmount ?? 0;
   }
 
-  let shipping = 0;
-  if (needsAddress) {
+  // Endereço de entrega: snapshot no pedido (vale para visitante e logado).
+  let shippingAddress: Record<string, string | null> | null = null;
+  let destinationZipCode: string | null = null;
+  if (needsAddress && parsed.data.guestAddress) {
+    const a = parsed.data.guestAddress;
+    shippingAddress = {
+      zip_code: a.zipCode, street: a.street, number: a.number, complement: a.complement ?? null,
+      neighborhood: a.neighborhood, city: a.city, state: a.state,
+    };
+    destinationZipCode = a.zipCode;
+  } else if (needsAddress && parsed.data.addressId && profile) {
     const { data: address } = await supabase
       .from("addresses")
-      .select("zip_code")
-      .eq("id", parsed.data.addressId!)
+      .select("zip_code, street, number, complement, neighborhood, city, state")
+      .eq("id", parsed.data.addressId)
       .eq("profile_id", profile.id)
       .single();
-
     if (!address) {
       return actionError("Endereço não encontrado para o seu usuário.");
     }
+    shippingAddress = address;
+    destinationZipCode = address.zip_code;
+  }
 
+  let shipping = 0;
+  if (needsAddress && !allPhysicalFreeShipping) {
+    if (!destinationZipCode) {
+      return actionError("Informe um endereço de entrega para os itens físicos do seu carrinho.");
+    }
     try {
       const { calculateShipping } = await import("@/lib/integrations/correios");
       const totalWeightGrams = orderItemsToInsert.reduce((sum, item) => sum + 500 * item.quantity, 0);
       const options = await calculateShipping({
-        destinationZipCode: address.zip_code,
+        destinationZipCode,
         totalWeightGrams,
         dimensions: { widthCm: 20, heightCm: 10, lengthCm: 30 },
       });
@@ -303,7 +338,7 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
       shipping = chosen.price;
     } catch (error) {
       logger.error("Falha ao calcular frete durante criação do pedido", {
-        userId: profile.id,
+        userId: profile?.id ?? "visitante",
         error: error instanceof Error ? error.message : String(error),
       });
       return actionError("Não foi possível confirmar o valor do frete agora. Tente novamente.");
@@ -312,25 +347,34 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
 
   const total = calculateOrderTotal({ subtotal, shipping, discount });
 
-  const { data: order, error: orderError } = await supabase
+  const orderInsert = {
+    store_id: storeId,
+    profile_id: profile?.id ?? null,
+    address_id: profile ? parsed.data.addressId ?? null : null,
+    subtotal,
+    shipping,
+    discount,
+    total,
+    coupon_code: parsed.data.couponCode?.toUpperCase() ?? null,
+    payer_email: payerEmail,
+    customer_name: customerName,
+    status: "aguardando_pagamento",
+  };
+  // shipping_address/guest_phone são da migration 037. Se ela ainda não foi
+  // aplicada, só repete sem os campos novos quando o endereço não se perde
+  // (digital ou logado com address_id); visitante com físico precisa deles.
+  let { data: order, error: orderError } = await supabase
     .from("orders")
-    .insert({
-      store_id: storeId,
-      profile_id: profile.id,
-      address_id: parsed.data.addressId ?? null,
-      subtotal,
-      shipping,
-      discount,
-      total,
-      coupon_code: parsed.data.couponCode?.toUpperCase() ?? null,
-      payer_email: payerEmail,
-      status: "aguardando_pagamento",
-    })
+    .insert({ ...orderInsert, shipping_address: shippingAddress, guest_phone: guest?.phone ?? null })
     .select()
     .single();
+  if (orderError && !(guest && needsAddress)) {
+    logger.warn("Pedido sem campos da migration 037 (aplicar supabase/migrations/037)", { error: orderError.message });
+    ({ data: order, error: orderError } = await supabase.from("orders").insert(orderInsert).select().single());
+  }
 
   if (orderError || !order) {
-    logger.error("Erro ao criar pedido", { userId: profile.id, error: orderError?.message });
+    logger.error("Erro ao criar pedido", { userId: profile?.id ?? "visitante", error: orderError?.message });
     return actionError("Não foi possível criar seu pedido agora. Tente novamente.");
   }
 
@@ -427,8 +471,8 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   try {
     await sendTransactionalEmail({
       event: "pedido_criado",
-      to: { email: payerEmail, name: profile.full_name },
-      data: { orderId: order.id, customerName: profile.full_name, total: `R$ ${total.toFixed(2)}` },
+      to: { email: payerEmail, name: customerName },
+      data: { orderId: order.id, customerName, total: `R$ ${total.toFixed(2)}` },
     });
   } catch {
     logger.warn("E-mail de pedido criado não pôde ser enviado", { orderId: order.id });
@@ -436,13 +480,11 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
 
   // Pedido criado: quem concluiu o checkout não recebe o lembrete de carrinho.
   try {
-    const supabaseUser = await createSupabaseServerClient();
-    const { data: { user: buyer } } = await supabaseUser.auth.getUser();
-    if (buyer?.email) await markCheckoutLeadPaid({ storeId: store.id, email: buyer.email });
+    if (payerEmail) await markCheckoutLeadPaid({ storeId: store.id, email: payerEmail });
   } catch {
     // não interrompe a venda
   }
-  logger.info("Pedido criado", { orderId: order.id, userId: profile.id, paymentMethod: parsed.data.paymentMethod });
+  logger.info("Pedido criado", { orderId: order.id, userId: profile?.id ?? "visitante", paymentMethod: parsed.data.paymentMethod });
 
   return actionSuccess(result);
 }
@@ -465,6 +507,7 @@ export async function getPixPaymentStatusAction(
 }
 
 const leadCartSchema = z.object({
+  email: z.string().trim().email().optional(),
   items: z
     .array(z.object({ name: z.string().max(200), quantity: z.number().int().min(1).max(999), unitPrice: z.number().min(0) }))
     .max(50),
@@ -476,8 +519,9 @@ export async function registerCheckoutLeadAction(input: unknown): Promise<Action
   if (!parsed.success) return actionSuccess(undefined);
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) return actionSuccess(undefined);
+  const email = user?.email ?? parsed.data.email;
+  if (!email) return actionSuccess(undefined);
   const store = await getCurrentStore();
-  await registerCheckoutLead({ storeId: store.id, email: user.email, cart: parsed.data.items });
+  await registerCheckoutLead({ storeId: store.id, email, cart: parsed.data.items });
   return actionSuccess(undefined);
 }

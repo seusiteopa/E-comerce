@@ -6,14 +6,15 @@ import type { SiteSettingsMap } from "@/lib/data/site-settings";
 import { STORE_PAGES, storePageText, type StorePageSlug } from "@/lib/store/store-pages-config";
 
 const footerNav = [
+  { label: "Serviços", href: "/servicos" },
   { label: "Sobre", href: "/sobre" },
   { label: "FAQ", href: "/faq" },
   { label: "Contato", href: "/contato" },
 ];
 
 const policies = [
-  { label: "Política de Privacidade", href: "/politicas/privacidade" },
-  { label: "Termos de Uso", href: "/politicas/termos" },
+  { label: "Política de Privacidade", href: "/privacidade" },
+  { label: "Termos de Uso", href: "/termos" },
   { label: "Trocas e Devolução", href: "/politicas/trocas-e-devolucao" },
 ];
 
@@ -41,7 +42,7 @@ export default function Footer({ settings }: { settings?: SiteSettingsMap }) {
   const visiblePolicies = policies.filter((i) => hasPage(i.href));
 
   return (
-    <footer className="border-t border-line bg-navy-deep text-white">
+    <footer className="dark-tech border-t border-ciano/30">
       <Container className="grid min-w-0 gap-10 py-14 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
         <div>
           {logoUrl ? (

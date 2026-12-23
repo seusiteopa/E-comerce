@@ -41,9 +41,18 @@ export const createOrderItemSchema = z.object({
   quantity: z.number().int().positive(),
 });
 
+export const guestCheckoutSchema = z.object({
+  name: z.string().trim().min(2, "Informe seu nome."),
+  email: z.string().trim().email("E-mail inválido."),
+  phone: z.string().trim().max(20).optional(),
+});
+
 export const createOrderSchema = z.object({
   items: z.array(createOrderItemSchema).min(1, "O carrinho está vazio."),
   addressId: z.string().uuid().optional(),
+  // Compra como visitante (sem conta): dados mínimos de entrega/contato.
+  guest: guestCheckoutSchema.optional(),
+  guestAddress: addressSchema.optional(),
   couponCode: z.string().trim().optional(),
   shippingMethod: z.enum(["pac", "sedex"]).optional(),
   payerDocument: z

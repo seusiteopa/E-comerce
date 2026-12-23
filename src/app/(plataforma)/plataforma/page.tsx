@@ -9,6 +9,7 @@ import { requirePlatformAdmin } from "@/lib/platform";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { storeOrigin } from "@/lib/store/urls";
 import { formatDate } from "@/lib/format";
+import { paymentConnectionState } from "@/lib/integrations/mercadopago/connection-status";
 
 export const metadata: Metadata = { title: "Painel da plataforma — Vecorion", robots: { index: false, follow: false } };
 
@@ -35,7 +36,7 @@ export default async function PlataformaPage() {
   const [{ data: stores }, { data: billings }, { data: connections }, { data: orders }, { data: openInvoices }] = await Promise.all([
     service.from("stores").select("id, slug, name, status, custom_domain, is_platform_owned, created_at").order("created_at", { ascending: true }),
     service.from("store_billing").select("*"),
-    service.from("store_payment_connections").select("store_id, status"),
+    service.from("store_payment_connections").select("store_id, status, access_token_encrypted"),
     service.from("orders").select("store_id").eq("status", "pago"),
     service.from("billing_invoices").select("store_id, due_date").eq("status", "aberta"),
   ]);
@@ -44,7 +45,7 @@ export default async function PlataformaPage() {
   const lateStores = new Set((openInvoices ?? []).filter((i) => i.due_date < today).map((i) => i.store_id));
 
   const billingByStore = new Map((billings ?? []).map((b) => [b.store_id, b]));
-  const connectionByStore = new Map((connections ?? []).map((c) => [c.store_id, c.status]));
+  const connectionByStore = new Map((connections ?? []).map((c) => [c.store_id, c]));
   const paidOrders = new Map<string, number>();
   (orders ?? []).forEach((o) => paidOrders.set(o.store_id, (paidOrders.get(o.store_id) ?? 0) + 1));
 
@@ -107,7 +108,14 @@ export default async function PlataformaPage() {
                     {lateStores.has(r.id) ? "Atrasada" : "Em dia"}
                   </td>
                   <td className="p-4">{b?.plan === "mensalidade" && b.next_due_at ? formatDate(b.next_due_at) : "—"}</td>
-                  <td className="p-4">{r.is_platform_owned ? "Conta principal" : connectionByStore.get(r.id) === "conectado" ? "Conectado" : "Não conectado"}</td>
+                  <td className="p-4">
+                    {paymentConnectionState({
+                      isPlatformOwned: r.is_platform_owned,
+                      platformTokenConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+                      connectionStatus: connectionByStore.get(r.id)?.status,
+                      hasStoredToken: Boolean(connectionByStore.get(r.id)?.access_token_encrypted),
+                    }).label}
+                  </td>
                   <td className="p-4">{paidOrders.get(r.id) ?? 0}</td>
                   <td className="p-4">
                     <PlatformStoreActions

@@ -8,6 +8,29 @@ export interface ProductWithDetails extends ProductRow {
   product_images: { url: string; alt_text: string; display_order: number; media_type: string }[];
   product_variations: ProductVariationRow[];
   digital_assets: { delivery_type: string }[];
+  product_option_groups?: { id: string }[];
+}
+
+/**
+ * Ordem da vitrine definida no admin (arrastar para reordenar).
+ * Sem a coluna display_order (migration 037 ainda não aplicada), mantém a
+ * ordem de cadastro mais recente primeiro, como era antes.
+ */
+export function sortByDisplayOrder<T extends { display_order?: number; created_at: string }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => {
+    const orderA = typeof a.display_order === "number" ? a.display_order : null;
+    const orderB = typeof b.display_order === "number" ? b.display_order : null;
+    if (orderA !== null && orderB !== null && orderA !== orderB) return orderA - orderB;
+    if (orderA !== null && orderB === null) return -1;
+    if (orderA === null && orderB !== null) return 1;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+}
+
+/** Só categorias que têm produto ativo — categoria vazia some da navegação. */
+export function categoriesWithProducts(categories: CategoryRow[], products: { category_slug: string }[]): CategoryRow[] {
+  const used = new Set(products.map((p) => p.category_slug));
+  return categories.filter((c) => used.has(c.slug));
 }
 
 export async function getActiveCategories(): Promise<CategoryRow[]> {
@@ -41,7 +64,8 @@ const PRODUCT_DETAIL_SELECT = `
   *,
   product_images ( url, alt_text, display_order, media_type ),
   product_variations ( * ),
-  digital_assets ( delivery_type )
+  digital_assets ( delivery_type ),
+  product_option_groups ( id )
 `;
 
 export async function getActiveProducts(): Promise<ProductWithDetails[]> {
@@ -56,7 +80,7 @@ export async function getActiveProducts(): Promise<ProductWithDetails[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(`Falha ao carregar produtos: ${error.message}`);
-  return data as unknown as ProductWithDetails[];
+  return sortByDisplayOrder(data as unknown as ProductWithDetails[]);
 }
 
 export async function getFeaturedProducts(): Promise<ProductWithDetails[]> {
@@ -68,11 +92,10 @@ export async function getFeaturedProducts(): Promise<ProductWithDetails[]> {
     .eq("store_id", storeId)
     .eq("status", "ativo")
     .eq("hidden", false)
-    .eq("featured", true)
-    .limit(8);
+    .eq("featured", true);
 
   if (error) throw new Error(`Falha ao carregar produtos em destaque: ${error.message}`);
-  return data as unknown as ProductWithDetails[];
+  return sortByDisplayOrder(data as unknown as ProductWithDetails[]).slice(0, 8);
 }
 
 export async function getProductsByCategory(categorySlug: string): Promise<ProductWithDetails[]> {
@@ -87,7 +110,7 @@ export async function getProductsByCategory(categorySlug: string): Promise<Produ
     .eq("category_slug", categorySlug);
 
   if (error) throw new Error(`Falha ao carregar produtos da categoria: ${error.message}`);
-  return data as unknown as ProductWithDetails[];
+  return sortByDisplayOrder(data as unknown as ProductWithDetails[]);
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductWithDetails | null> {
@@ -164,5 +187,8 @@ export function mapToProduct(row: ProductWithDetails): Product {
       sku: v.sku,
     })),
     digitalFormat: digitalAsset?.delivery_type,
+    freeShipping: typeof row.free_shipping === "boolean" ? row.free_shipping : undefined,
+    hasOptions: (row.product_option_groups?.length ?? 0) > 0,
+    displayOrder: row.display_order,
   };
 }

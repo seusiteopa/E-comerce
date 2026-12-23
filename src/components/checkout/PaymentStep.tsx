@@ -5,6 +5,9 @@ import Button from "@/components/ui/Button";
 import { useCart } from "@/lib/cart-context";
 import { createOrderAction, getPixPaymentStatusAction } from "@/actions/checkout";
 import { tokenizeCard, formatCardExpiry } from "@/lib/checkout/mp-card";
+import { useStoreBase, withStoreBase } from "@/components/store/StoreLink";
+import type { GuestData } from "@/components/checkout/IdentificationStep";
+import type { GuestAddress } from "@/components/checkout/AddressStep";
 
 const cardInputClass = "w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-navy";
 
@@ -17,6 +20,10 @@ interface PaymentStepProps {
   onBack: () => void;
   addressId?: string;
   shippingMethod?: string;
+  guest?: GuestData;
+  guestAddress?: GuestAddress;
+  loggedIn?: boolean;
+  onOrderPlaced?: () => void;
 }
 
 interface PixState {
@@ -26,7 +33,8 @@ interface PixState {
   qrCode: string;
 }
 
-export default function PaymentStep({ onBack, addressId, shippingMethod }: PaymentStepProps) {
+export default function PaymentStep({ onBack, addressId, shippingMethod, guest, guestAddress, loggedIn = false, onOrderPlaced }: PaymentStepProps) {
+  const storeBase = useStoreBase();
   const { items, clearCart, coupon } = useCart();
   const [selected, setSelected] = useState(methods[0].id);
   const [cpf, setCpf] = useState("");
@@ -52,7 +60,7 @@ export default function PaymentStep({ onBack, addressId, shippingMethod }: Payme
       if (result.success && result.data.status === "approved") {
         if (pollRef.current) clearInterval(pollRef.current);
         clearCart();
-        window.location.href = `/checkout/confirmacao?pedido=${orderId}`;
+        window.location.href = withStoreBase(storeBase, `/checkout/confirmacao?pedido=${orderId}`);
       }
     }, 5000);
   }
@@ -100,6 +108,8 @@ export default function PaymentStep({ onBack, addressId, shippingMethod }: Payme
       payerDocument: digitsOnly,
       paymentMethod: selected === "debito" ? "cartao" : selected,
       couponCode: coupon?.code,
+      guest,
+      guestAddress,
       ...cardData,
     });
 
@@ -110,13 +120,12 @@ export default function PaymentStep({ onBack, addressId, shippingMethod }: Payme
     }
 
     if (result.data.paymentMethod === "card") {
+      onOrderPlaced?.();
       clearCart();
-      if (result.data.status === "approved") {
-        window.location.href = "/conta/pedidos";
-      } else {
-        // Pagamento em análise: o pedido aparece em Meus Pedidos e o status é atualizado pelo Mercado Pago.
-        window.location.href = "/conta/pedidos";
-      }
+      // Logado acompanha em Meus Pedidos; visitante vai para a confirmação do pedido.
+      window.location.href = loggedIn
+        ? "/conta/pedidos"
+        : withStoreBase(storeBase, `/checkout/confirmacao?pedido=${result.data.orderId}`);
       return;
     }
 
@@ -127,10 +136,12 @@ export default function PaymentStep({ onBack, addressId, shippingMethod }: Payme
         qrCodeBase64: result.data.qrCodeBase64,
         qrCode: result.data.qrCode,
       });
+      onOrderPlaced?.();
       clearCart(); // pedido criado: o carrinho não fica mais guardado
       setSubmitting(false);
       startPolling(result.data.paymentId, result.data.orderId);
     } else {
+      onOrderPlaced?.();
       clearCart();
       window.location.href = result.data.checkoutUrl;
     }
@@ -177,7 +188,7 @@ export default function PaymentStep({ onBack, addressId, shippingMethod }: Payme
     <div className="rounded-2xl border border-line bg-surface p-6">
       <h2 className="text-sm font-semibold text-ink">Forma de pagamento</h2>
       <p className="mt-1 text-xs text-ink-soft">
-        Pix é aprovado na hora, direto aqui na loja. Cartão e boleto abrem o ambiente seguro do Mercado Pago.
+        Pix é aprovado na hora, direto aqui na loja, processado pelo Mercado Pago.
       </p>
       <div role="radiogroup" aria-label="Formas de pagamento" className="mt-5 flex flex-col gap-3">
         {methods.map((method) => (

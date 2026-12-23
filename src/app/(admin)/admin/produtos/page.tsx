@@ -12,13 +12,30 @@ import { getCurrentStore } from "@/lib/store/current";
 import { requireAdminProfile } from "@/lib/auth";
 import { formatCurrency } from "@/lib/format";
 import { ProductRow } from "@/types/database";
+import ProductOrderList from "@/components/admin/ProductOrderList";
+import { sortByDisplayOrder } from "@/lib/data/catalog";
 
 export default async function AdminProdutosPage() {
   await requireAdminProfile();
   const supabase = await createSupabaseServerClient();
   const { id: storeId } = await getCurrentStore();
-  const { data } = await supabase.from("products").select("*").eq("store_id", storeId).order("created_at", { ascending: false });
-  const rows = (data ?? []) as ProductRow[];
+  const { data } = await supabase
+    .from("products")
+    .select("*, product_images(url, display_order, media_type)")
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: false });
+  const rows = (data ?? []) as (ProductRow & {
+    product_images?: { url: string; display_order: number; media_type: string }[];
+  })[];
+  const vitrine = sortByDisplayOrder(rows.filter((r) => r.status === "ativo" && !r.hidden)).map((r) => ({
+    id: r.id,
+    name: r.name,
+    type: r.type,
+    featured: Boolean(r.featured),
+    imageUrl: [...(r.product_images ?? [])]
+      .sort((a, b) => a.display_order - b.display_order)
+      .find((img) => img.media_type !== "video")?.url,
+  }));
 
   const columns: AdminColumn<ProductRow>[] = [
     { header: "Nome", primary: true, cell: (r) => <StoreLink href={`/produtos/${r.slug}`} className="hover:underline">{r.name}</StoreLink> },
@@ -44,6 +61,7 @@ export default async function AdminProdutosPage() {
     <>
       <AdminHeader title="Produtos" />
       <Container className="py-8">
+        <ProductOrderList products={vitrine} />
         <div className="mb-5 flex justify-end">
           <LinkButton href="/admin/produtos/novo">Novo produto</LinkButton>
         </div>

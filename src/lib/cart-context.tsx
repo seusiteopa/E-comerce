@@ -24,6 +24,8 @@ interface CartContextValue {
   applyCoupon: (coupon: AppliedCoupon) => void;
   removeCoupon: () => void;
   lastAddedItem: { name: string; at: number } | null;
+  /** Carrinho salvo já foi restaurado do navegador (evita tratar como vazio no 1º render). */
+  restored: boolean;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -154,6 +156,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         applyCoupon,
         removeCoupon,
         lastAddedItem,
+        restored,
       }}
     >
       {children}

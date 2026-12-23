@@ -9,6 +9,7 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import { loginAction, resendConfirmationAction } from "@/actions/auth";
 import { EMAIL_NOT_CONFIRMED_MSG } from "@/lib/auth-messages";
+import { authHref, safeInternalPath } from "@/lib/auth/redirect";
 
 function LoginForm() {
   const router = useRouter();
@@ -25,7 +26,7 @@ function LoginForm() {
     startTransition(async () => {
       const result = await loginAction(formData);
       if (result.success) {
-        const explicitRedirect = searchParams.get("redirecionar");
+        const explicitRedirect = safeInternalPath(searchParams.get("redirecionar"), "");
         if (explicitRedirect) {
           router.push(explicitRedirect);
         } else if (result.data.isAdmin) {
@@ -41,9 +42,7 @@ function LoginForm() {
 
   return (
     <>
-      <div className="mt-8 flex flex-col gap-4">
-      </div>
-    <form action={handleSubmit} className="mt-8 flex flex-col gap-4">
+    <form action={handleSubmit} className="flex flex-col gap-4">
       <div>
         <label htmlFor="email" className="text-sm font-medium text-ink">E-mail</label>
         <input id="email" name="email" type="email" required autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-navy" />
@@ -73,7 +72,10 @@ function LoginForm() {
         {isPending ? "Entrando..." : "Entrar"}
       </Button>
       <p className="text-center text-sm text-ink-soft">
-        Não tem conta? <Link href="/cadastro" className="font-semibold text-navy hover:underline">Criar conta</Link>
+        Não tem conta?{" "}
+        <Link href={authHref("/cadastro", searchParams.get("redirecionar"))} className="font-semibold text-navy hover:underline">
+          Criar conta
+        </Link>
       </p>
     </form>
     </>
@@ -82,12 +84,19 @@ function LoginForm() {
 
 export default function LoginView() {
   return (
-    <section className="py-16 sm:py-20">
-      <Container className="max-w-sm">
-        <h1 className="text-3xl font-semibold text-ink">Entrar</h1>
-        <Suspense fallback={null}>
-          <LoginForm />
-        </Suspense>
+    <section className="dark-tech py-16 sm:py-20">
+      <Container className="max-w-md">
+        <p className="font-mono-label text-xs uppercase text-ciano">Vecorion</p>
+        <h1 className="mt-2 text-3xl font-semibold">Entrar</h1>
+        <p className="mt-2 text-sm leading-relaxed text-white/75">
+          Sua conta guarda lojas, sites, cursos, imagens, vídeos, compras, downloads, assinaturas e dados. Depois de
+          entrar, você volta para a página de onde veio.
+        </p>
+        <div className="animate-fade-slide glow-ciano mt-8 rounded-3xl bg-surface p-6 text-ink shadow-xl">
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
+        </div>
       </Container>
     </section>
   );
