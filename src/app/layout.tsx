@@ -72,6 +72,8 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${storeName}`,
     },
     description,
+    // Verificação do Google Search Console da Vecorion (não remover).
+    verification: { google: "MoV0-ERz-cvuZ6LcUi0WseHs0ENQZv849bM-Wi3cEAQ" },
     alternates: {
       canonical: base || "/",
     },
