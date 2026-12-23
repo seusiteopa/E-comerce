@@ -48,6 +48,39 @@ function hasSupabaseSession(request: NextRequest): boolean {
   return request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
 }
 
+/**
+ * Domínio próprio de SITE ativado (Etapa 5): a raiz do domínio abre o site
+ * entregue (/sites/<slug>), que continua dentro do sistema Vecorion.
+ * Consulta só na raiz de domínio desconhecido; sem env, não faz nada.
+ */
+async function siteSlugDoDominio(domain: string): Promise<string | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/service_projects?select=legacy_brief_id,delivery_url&custom_domain=eq.${encodeURIComponent(domain)}&custom_domain_status=eq.ativo&limit=1`,
+      { headers: { apikey: key, authorization: `Bearer ${key}` }, cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { legacy_brief_id: string | null; delivery_url: string | null }[];
+    const project = rows[0];
+    if (!project) return null;
+    const fromDelivery = project.delivery_url?.match(/^\/sites\/([a-z0-9-]+)/)?.[1];
+    if (fromDelivery) return fromDelivery;
+    if (!project.legacy_brief_id) return null;
+    const briefRes = await fetch(
+      `${url}/rest/v1/service_briefs?select=site_slug&id=eq.${project.legacy_brief_id}&limit=1`,
+      { headers: { apikey: key, authorization: `Bearer ${key}` }, cache: "no-store" }
+    );
+    if (!briefRes.ok) return null;
+    const briefs = (await briefRes.json()) as { site_slug: string | null }[];
+    return briefs[0]?.site_slug ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
@@ -89,6 +122,20 @@ export async function proxy(request: NextRequest) {
     const rewritten = NextResponse.rewrite(url, { request: { headers: sanitizedHeaders(request, slug) } });
     if (hasSupabaseSession(request)) await refreshSessionOnResponse(request, rewritten);
     return rewritten;
+  }
+
+  // Domínio próprio de site: raiz abre o site entregue (Etapa 5). Domínio de
+  // loja não cai aqui porque a loja resolve pelo host nas páginas dela.
+  if (pathname === "/" && !isPlatformAddress) {
+    const { domain } = parseStoreHost(host);
+    if (domain) {
+      const siteSlug = await siteSlugDoDominio(domain);
+      if (siteSlug) {
+        return NextResponse.rewrite(new URL(`/sites/${siteSlug}`, request.url), {
+          request: { headers: sanitizedHeaders(request) },
+        });
+      }
+    }
   }
 
   // Home no endereço da plataforma: vitrine de serviços (Etapa 2), sem sair do endereço raiz.

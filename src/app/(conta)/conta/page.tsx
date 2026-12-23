@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Store, Video } from "lucide-react";
+import { BarChart3, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Smartphone, Store, Video } from "lucide-react";
 import { statusAssinatura } from "@/lib/billing/assinaturas";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -33,6 +33,7 @@ export default async function ContaHomePage() {
     { href: "/conta/robo", label: "Robô", value: count("robo"), icon: Bot },
     { href: "/conta/cursos", label: "Cursos", value: count("curso"), icon: GraduationCap },
     { href: "/conta/pedidos", label: "Compras e downloads", value: compras.count ?? 0, icon: ShoppingBag },
+    { href: "/conta/apps", label: "Aplicativos", value: "Instalar", icon: Smartphone },
     { href: "/conta/assinaturas", label: "Assinaturas", value: assinaturasAtivas, icon: CreditCard },
     { href: "/conta/analytics", label: "Dados e visitas", value: "30 dias", icon: BarChart3 },
   ];

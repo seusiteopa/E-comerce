@@ -48,6 +48,7 @@ export async function ensureServiceSubscription(params: {
     .from("service_subscriptions")
     .select("id, status, monthly_amount_cents")
     .eq("project_id", params.projectId)
+    .eq("service_kind", params.kind)
     .maybeSingle();
   if (existing) {
     if (existing.status === "aguardando_pagamento" && existing.monthly_amount_cents !== mensal) {
@@ -93,11 +94,20 @@ export async function applyServicePayment(
 ): Promise<void> {
   if (status === "pendente") return;
   const service = createSupabaseServiceClient();
-  const { data: payment } = await service
+  // client_app_id existe a partir da migration 041 (taxa da Play Store).
+  let { data: payment } = await service
     .from("service_payments")
-    .select("id, status, kind, project_id, subscription_id, user_id, amount_cents")
+    .select("id, status, kind, project_id, subscription_id, user_id, amount_cents, client_app_id")
     .eq("id", paymentId)
     .maybeSingle();
+  if (!payment) {
+    const fallback = await service
+      .from("service_payments")
+      .select("id, status, kind, project_id, subscription_id, user_id, amount_cents")
+      .eq("id", paymentId)
+      .maybeSingle();
+    payment = fallback.data ? { ...fallback.data, client_app_id: null } : null;
+  }
   if (!payment || payment.status === "pago") return;
 
   if (status !== "aprovado") {
@@ -118,6 +128,21 @@ export async function applyServicePayment(
     .select("id")
     .maybeSingle();
   if (!updated) return; // outro aviso já baixou
+
+  // Taxa única da Play Store paga: pedido entra na fila de publicação manual.
+  if (payment.kind === "play_store" && payment.client_app_id) {
+    await service
+      .from("client_apps")
+      .update({
+        play_store_status: "solicitado",
+        play_store_fee_cents: payment.amount_cents,
+        play_store_paid_at: now,
+        updated_at: now,
+      })
+      .eq("id", payment.client_app_id);
+    logger.info("Taxa da Play Store paga", { paymentId, appId: payment.client_app_id });
+    return;
+  }
 
   if (payment.subscription_id && (payment.kind === "primeiro_mes" || payment.kind === "mensalidade")) {
     const { data: sub } = await service
@@ -148,8 +173,9 @@ export async function applyServicePayment(
       // Migration 040 pendente (sem suspended_at): baixa sem essa coluna.
       await service.from("service_subscriptions").update(patch).eq("id", payment.subscription_id);
     }
-    // Loja vinculada: painel reativado junto com a assinatura.
-    if (sub?.store_id) {
+    // Loja vinculada: painel reativado junto com a assinatura da LOJA
+    // (a assinatura do aplicativo não mexe no billing da loja).
+    if (sub?.store_id && sub.service_kind === "loja") {
       await service
         .from("store_billing")
         .update({ subscription_status: "ativa", last_payment_at: now, next_due_at: `${periodEnd}T12:00:00Z`, updated_at: now })

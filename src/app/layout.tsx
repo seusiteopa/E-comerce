@@ -70,6 +70,9 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: base || "/",
     },
+    // App do sistema Vecorion (Etapa 5). As páginas da loja e do aplicativo
+    // do cliente trocam pelo manifest da própria loja/app no layout delas.
+    manifest: "/pwa/sistema.webmanifest",
     icons: {
       icon: [
         { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },

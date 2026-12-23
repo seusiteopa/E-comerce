@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import AccountNav from "@/components/conta/AccountNav";
 import { requirePlatformAdmin } from "@/lib/platform";
 import { requireAuthenticatedProfile } from "@/lib/auth";
+
+// Área do cliente = app do sistema Vecorion (instalável, tela cheia).
+export const metadata: Metadata = {
+  manifest: "/pwa/sistema.webmanifest",
+  appleWebApp: { capable: true, title: "Vecorion", statusBarStyle: "black-translucent" },
+};
 
 export default async function ContaSectionLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireAuthenticatedProfile();

@@ -29,7 +29,7 @@ describe("preços definidos da contratação", () => {
     expect(servicos.find((s) => s.slug === "imagens-videos")!.href).toBe("/servicos/imagens-videos");
     // Todos os serviços aparecem, mesmo os da Etapa 3.
     expect(servicos.map((s) => s.slug)).toEqual([
-      "loja-virtual", "site", "imagens-videos", "redes-sociais", "gestao-anuncios", "curso", "robo",
+      "loja-virtual", "site", "imagens-videos", "redes-sociais", "gestao-anuncios", "curso", "aplicativo", "robo",
     ]);
   });
 

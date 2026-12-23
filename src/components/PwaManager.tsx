@@ -48,7 +48,14 @@ export default function PwaManager() {
   useEffect(() => {
     const handleBeforeInstall = (event: Event) => {
       event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
+      // Só oferece instalar nas áreas de aplicativo (conta/sistema, loja
+      // modelo ou com app assinado, tela do app) — visitante comprando na
+      // web não é interrompido.
+      const path = window.location.pathname;
+      const areaDeApp =
+        path.startsWith("/conta") || path.startsWith("/admin") ||
+        path.startsWith("/lojas/") || path.startsWith("/app/");
+      if (areaDeApp) setInstallPrompt(event as BeforeInstallPromptEvent);
     };
     const handleInstalled = () => {
       setInstalled(true);
@@ -93,7 +100,7 @@ export default function PwaManager() {
 
       {installPrompt && !installed && (
         <div className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lg sm:inset-x-auto sm:left-4 sm:w-80">
-          <p className="text-sm text-ink">Instalar como aplicativo?</p>
+          <p className="text-sm text-ink">Instalar como aplicativo, em tela cheia?</p>
           <div className="flex shrink-0 gap-2">
             <button
               type="button"

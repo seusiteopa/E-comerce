@@ -28,9 +28,9 @@ export interface Servico {
   /** Valor mensal normal em centavos (assinaturas com preço definido). */
   mensalCents?: number;
   /** Tipo do projeto/briefing no sistema, quando já existe. */
-  kind?: "loja" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso";
-  /** Serviço de preço configurável no painel (robô/curso). */
-  configuravel?: "robo" | "curso";
+  kind?: "loja" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso" | "app";
+  /** Serviço de preço configurável no painel (robô/curso/app). */
+  configuravel?: "robo" | "curso" | "app";
   /** Para onde o card leva (página de vendas ou contato). */
   href: string;
   cta: string;
@@ -105,6 +105,16 @@ export const servicos: Servico[] = [
     cta: "Ver o curso online",
   },
   {
+    slug: "aplicativo",
+    nome: "Aplicativo da sua loja ou site",
+    resumo: "Transforme sua loja ou site em aplicativo instalável no celular, com ícone e nome próprios, em tela cheia. Assinatura adicional por loja/site, com APK para baixar pelo navegador e Play Store opcional.",
+    preco: "Valor a definir — falar com a Vecorion",
+    kind: "app",
+    configuravel: "app",
+    href: "/servicos/aplicativo",
+    cta: "Ver o aplicativo",
+  },
+  {
     slug: "robo",
     nome: "Robô Instagram + WhatsApp",
     resumo: "Comentário no seu Reel ou post dispara direct para quem comentou, com proteção anti-spam, e respostas automáticas no WhatsApp. Conexão com autorização do dono, sem senha.",
@@ -122,7 +132,7 @@ export const servicos: Servico[] = [
  */
 export function precoCard(
   servico: Servico,
-  configurados: Partial<Record<"robo" | "curso", number | null>> = {}
+  configurados: Partial<Record<"robo" | "curso" | "app", number | null>> = {}
 ): { preco: string; primeiroMes?: string } {
   if (servico.configuravel) {
     const cents = configurados[servico.configuravel];
@@ -156,8 +166,8 @@ export interface PaginaServico {
   mensalCents?: number;
   /** Como o preço é apresentado: assinatura fixa, pacote, 20% do investimento ou configurável no painel. */
   precoTipo?: "assinatura" | "pacote" | "percentual" | "configuravel";
-  /** Serviço de preço configurável (robô/curso): valor vem do painel. */
-  configuravel?: "robo" | "curso";
+  /** Serviço de preço configurável (robô/curso/app): valor vem do painel. */
+  configuravel?: "robo" | "curso" | "app";
   unidade?: string;
   observacaoPreco: string;
   /** Botões de começo: levam ao briefing específico. */
@@ -286,6 +296,35 @@ export const paginasServicos: PaginaServico[] = [
     observacaoPreco:
       "A Vecorion cobra só a gestão: 20% do valor que você investir em mídia, com 90% OFF nessa taxa no primeiro mês. O investimento em anúncios é separado e pago por você, direto na sua conta de anúncio — o desconto nunca é sobre a mídia.",
     comecar: [{ label: "Começar a gestão de anúncios", href: "/pedido/gestao-anuncios" }],
+  },
+  {
+    slug: "aplicativo",
+    nome: "Aplicativo da sua loja ou site",
+    chamada: "Sua loja ou site virando aplicativo no celular do cliente",
+    oQueE:
+      "Quem já tem loja ou site no sistema Vecorion pode transformar cada um em aplicativo instalável: ícone e nome da sua marca na tela inicial, abertura em tela cheia e o mesmo conteúdo da loja/site, sempre atualizado. É uma assinatura mensal adicional por loja/site, separada da assinatura da loja/site — quem tem 3 lojas pode assinar o aplicativo de cada uma que quiser. A Loja Vecorion já funciona assim e serve de modelo.",
+    recebe: [
+      "Aplicativo instalável (PWA) com ícone e nome da sua loja ou site",
+      "Abertura em tela cheia, direto na sua loja ou site",
+      "Pedido de APK para baixar direto pelo navegador, sem Play Store",
+      "Play Store opcional: taxa única de publicação, com a Vecorion publicando manualmente na conta de desenvolvedor dela",
+      "Assinatura do app visível na aba Minhas assinaturas, com a mesma régua de cobrança",
+      "Domínio próprio da loja/site com instruções de apontamento DNS",
+    ],
+    paraQuem: [
+      "Loja que vende pelo celular e quer estar na tela inicial do cliente",
+      "Prestador de serviço que quer o site como aplicativo da empresa",
+      "Quem quer aplicativo sem contratar desenvolvimento separado",
+    ],
+    precoTipo: "configuravel",
+    configuravel: "app",
+    unidade: "por loja/site",
+    observacaoPreco:
+      "Valor mensal definido pela Vecorion no painel, por loja/site transformado. Enquanto estiver como \u201cvalor a definir\u201d, você pode registrar o pedido no card da sua loja/site e nada é cobrado. Definido o valor, vale o 90% OFF no primeiro mês. A publicação na Play Store é opcional, com taxa única à parte, e o aplicativo continua dentro do sistema Vecorion, sem transferência para fora.",
+    comecar: [
+      { label: "Transformar minha loja", href: "/conta/lojas" },
+      { label: "Transformar meu site", href: "/conta/sites" },
+    ],
   },
   {
     slug: "robo",

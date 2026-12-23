@@ -194,8 +194,9 @@ export async function runReguaRoutine(): Promise<{ ativa: boolean; avisos: numbe
         .from("service_subscriptions")
         .update({ status: "suspensa", suspended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
         .eq("id", sub.id);
-      if (sub.store_id) {
+      if (sub.store_id && sub.service_kind === "loja") {
         // Painel da loja bloqueado até pagar (regra já existente de autorização).
+        // Assinatura do aplicativo suspensa fecha só o app, não a loja.
         await service.from("store_billing").update({ subscription_status: "pausada", updated_at: new Date().toISOString() }).eq("store_id", sub.store_id);
       }
       suspensas += 1;

@@ -87,6 +87,18 @@ export const faqItems: FaqItem[] = [
   },
   {
     topic: "Serviços e assinaturas",
+    question: "Minha loja ou site pode virar aplicativo?",
+    answer:
+      "Pode. No card da loja ou do site, em \u201cTransformar em aplicativo\u201d, você acrescenta uma assinatura mensal adicional por loja/site (90% OFF no primeiro mês) e ganha um aplicativo instalável no celular, com ícone e nome próprios, em tela cheia. Dá para pedir o APK para baixar direto pelo navegador e, opcionalmente, a publicação na Play Store com taxa única à parte. A Loja Vecorion já funciona como aplicativo e serve de modelo.",
+  },
+  {
+    topic: "Serviços e assinaturas",
+    question: "Posso usar meu próprio domínio na loja ou no site?",
+    answer:
+      "Pode. Você informa o domínio no card da loja/site, faz o apontamento DNS seguindo as instruções mostradas na tela e a Vecorion ativa depois de confirmar. A loja/site continua dentro do sistema Vecorion, com as assinaturas ativas, e o endereço atual segue funcionando até a ativação.",
+  },
+  {
+    topic: "Serviços e assinaturas",
     question: "Posso levar minha loja ou site para fora da Vecorion?",
     answer:
       "Não há transferência de loja, site ou aplicativo para fora do sistema. Você usa dentro da Vecorion, enquanto a assinatura estiver ativa, ou exclui e procura outro lugar. Seus produtos, textos e arquivos continuam sendo seus.",

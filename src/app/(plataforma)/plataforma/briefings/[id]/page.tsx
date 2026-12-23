@@ -40,6 +40,7 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
         .from("service_subscriptions")
         .select("id, status, monthly_amount_cents, first_month_amount_cents, first_month_paid_at, next_charge_at, pix_automatico_status, consent_at")
         .eq("project_id", project.id)
+        .eq("service_kind", project.kind)
         .maybeSingle(),
       service
         .from("service_payments")

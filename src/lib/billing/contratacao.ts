@@ -8,11 +8,11 @@ import { GESTAO_PERCENTUAL, PRECO_LOJA_CENTS, PRECO_REDES_CENTS, PRECO_SITE_CENT
 
 export type ServicoKind =
   | "loja" | "site" | "imagens" | "videos"
-  | "redes-sociais" | "gestao-anuncios" | "robo" | "curso";
+  | "redes-sociais" | "gestao-anuncios" | "robo" | "curso" | "app";
 
 /** Assinatura mensal ou pacote fechado (imagens/vídeos). Robô/curso só cobram com preço configurado no painel. */
 export function ehAssinatura(kind: string): boolean {
-  return ["loja", "site", "redes-sociais", "gestao-anuncios", "robo", "curso"].includes(kind);
+  return ["loja", "site", "redes-sociais", "gestao-anuncios", "robo", "curso", "app"].includes(kind);
 }
 
 /** Converte texto de valor em reais ("600", "1.500,00", "R$ 97") para centavos; null se inválido. */
@@ -53,7 +53,7 @@ export function mensalCentsDe(kind: string, opts: MensalOpts = {}): number | nul
   if (kind === "gestao-anuncios") {
     return opts.investimentoCents && opts.investimentoCents > 0 ? taxaGestaoCents(opts.investimentoCents) : null;
   }
-  if (kind === "robo" || kind === "curso") {
+  if (kind === "robo" || kind === "curso" || kind === "app") {
     return opts.configuradoCents && opts.configuradoCents > 0 ? opts.configuradoCents : null;
   }
   return null;
@@ -66,6 +66,7 @@ const DESCRICAO_PRIMEIRO_MES: Record<string, string> = {
   "gestao-anuncios": "Gestão de anúncios Vecorion — taxa do 1º mês (90% OFF)",
   robo: "Robô Instagram + WhatsApp Vecorion — 1º mês (90% OFF)",
   curso: "Curso online Vecorion — 1º mês (90% OFF)",
+  app: "Aplicativo Vecorion — 1º mês (90% OFF)",
 };
 
 export interface ValorContratacao {

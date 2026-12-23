@@ -3,27 +3,62 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { investimentoDoBriefing, mensalCentsDe, type MensalOpts } from "@/lib/billing/contratacao";
 
 /**
- * Preços configuráveis no painel (Etapa 3): robô e curso. Enquanto o valor
- * estiver vazio na tabela, o serviço mostra "valor a definir" e nada é
- * cobrado — nunca inventar preço. Tolerante à migration 039 pendente.
+ * Preços configuráveis no painel: robô e curso (Etapa 3) e aplicativo
+ * (Etapa 5, mensal por loja/site + taxa única opcional da Play Store).
+ * Enquanto o valor estiver vazio na tabela, o serviço mostra "valor a
+ * definir" e nada é cobrado — nunca inventar preço. Tolerante às
+ * migrations 039/041 pendentes.
  */
-export type ServicoConfiguravel = "robo" | "curso";
+export type ServicoConfiguravel = "robo" | "curso" | "app";
 
 export async function getPrecosConfigurados(): Promise<Record<ServicoConfiguravel, number | null>> {
-  const out: Record<ServicoConfiguravel, number | null> = { robo: null, curso: null };
+  const out: Record<ServicoConfiguravel, number | null> = { robo: null, curso: null, app: null };
   try {
     const service = createSupabaseServiceClient();
     const { data, error } = await service
       .from("platform_service_prices")
       .select("service_kind, monthly_amount_cents")
-      .in("service_kind", ["robo", "curso"]);
+      .in("service_kind", ["robo", "curso", "app"]);
     if (error) return out;
     for (const row of data ?? []) {
-      if (row.service_kind === "robo" || row.service_kind === "curso") {
+      if (row.service_kind === "robo" || row.service_kind === "curso" || row.service_kind === "app") {
         out[row.service_kind as ServicoConfiguravel] =
           row.monthly_amount_cents && row.monthly_amount_cents > 0 ? row.monthly_amount_cents : null;
       }
     }
+  } catch {
+    return out;
+  }
+  return out;
+}
+
+/**
+ * Preços do aplicativo (Etapa 5): mensalidade por loja/site e taxa única
+ * opcional de publicação na Play Store. Vazio = "valor a definir".
+ */
+export async function getPrecosApp(): Promise<{ mensalCents: number | null; playStoreTaxaCents: number | null }> {
+  const out = { mensalCents: null as number | null, playStoreTaxaCents: null as number | null };
+  try {
+    const service = createSupabaseServiceClient();
+    const { data, error } = await service
+      .from("platform_service_prices")
+      .select("monthly_amount_cents, one_time_amount_cents")
+      .eq("service_kind", "app")
+      .maybeSingle();
+    if (error || !data) {
+      // Migration 041 pendente (sem a taxa única): lê só a mensalidade.
+      const fallback = await service
+        .from("platform_service_prices")
+        .select("monthly_amount_cents")
+        .eq("service_kind", "app")
+        .maybeSingle();
+      const mensal = fallback.data?.monthly_amount_cents;
+      out.mensalCents = mensal && mensal > 0 ? mensal : null;
+      return out;
+    }
+    out.mensalCents = data.monthly_amount_cents && data.monthly_amount_cents > 0 ? data.monthly_amount_cents : null;
+    out.playStoreTaxaCents =
+      data.one_time_amount_cents && data.one_time_amount_cents > 0 ? data.one_time_amount_cents : null;
   } catch {
     return out;
   }
@@ -64,7 +99,7 @@ export async function mensalOptsDoProjeto(
       : await investimentoDoProjeto(projectId);
     return { investimentoCents };
   }
-  if (kind === "robo" || kind === "curso") {
+  if (kind === "robo" || kind === "curso" || kind === "app") {
     const precos = await getPrecosConfigurados();
     return { configuradoCents: precos[kind] };
   }

@@ -20,6 +20,32 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     html = brief?.delivery_html ?? null;
   }
   if (!html) return new Response("Não encontrado", { status: 404 });
+  // Site transformado em aplicativo (assinatura ativa): o próprio site ganha
+  // o manifest instalável com ícone/nome dele. Sem app, nada muda.
+  try {
+    const { data: app } = await service
+      .from("client_apps")
+      .select("slug, subscription_id")
+      .eq("target_path", `/sites/${slug}`)
+      .maybeSingle();
+    if (app?.subscription_id) {
+      const { data: sub } = await service
+        .from("service_subscriptions")
+        .select("status, next_charge_at")
+        .eq("id", app.subscription_id)
+        .maybeSingle();
+      const hoje = new Date().toISOString().slice(0, 10);
+      const ativo =
+        sub && ["primeiro_mes", "ativa"].includes(sub.status) &&
+        (!sub.next_charge_at || sub.next_charge_at >= hoje);
+      if (ativo && !/rel=["']manifest["']/i.test(html)) {
+        const tag = `<link rel="manifest" href="/pwa/app/${app.slug}/manifest.webmanifest"><meta name="theme-color" content="#173F82">`;
+        html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${tag}</head>`) : tag + html;
+      }
+    }
+  } catch {
+    // migration 041 pendente: site segue igual
+  }
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

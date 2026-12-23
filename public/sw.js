@@ -13,7 +13,7 @@
 //
 // Versionamento simples: mudar CACHE_VERSION invalida o cache antigo no
 // próximo deploy.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = `vecorion-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 
@@ -59,6 +59,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/pwa/")) return; // manifests sempre frescos
+  // Área logada (app do sistema) e tela do aplicativo do cliente: rede
+  // sempre, sem guardar página com dados da conta em cache.
+  const areaLogada =
+    url.pathname.startsWith("/conta") ||
+    url.pathname.startsWith("/plataforma") ||
+    url.pathname.startsWith("/app/");
   // Admin nunca passa pelo service worker: dados mudam o tempo todo e são
   // sensíveis a ficar "presos" em cache ou em fallback de offline — sempre
   // direto pra rede, sem interferência nenhuma daqui.
@@ -72,11 +79,14 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          if (!areaLogada) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
           return response;
         })
         .catch(async () => {
+          if (areaLogada) return caches.match(OFFLINE_URL);
           const cached = await caches.match(request);
           return cached ?? caches.match(OFFLINE_URL);
         })

@@ -22,7 +22,9 @@ import {
   valorParaComecar,
   type MensalOpts,
 } from "@/lib/billing/contratacao";
-import { getPrecosConfigurados } from "@/lib/billing/precos-servicos";
+import { getPrecosApp, getPrecosConfigurados } from "@/lib/billing/precos-servicos";
+import TransformarEmApp from "@/components/conta/TransformarEmApp";
+import { listMyApps, resumoDoApp } from "@/lib/apps/aplicativos-service";
 
 type FileRow = { id: string; brief_id: string; kind: string; url: string; media_type: string; name: string | null };
 type ProjectRow = {
@@ -40,6 +42,9 @@ type ProjectRow = {
   robot_interval_minutes?: number | null;
   robot_tested_at?: string | null;
   robot_test_note?: string | null;
+  custom_domain?: string | null;
+  custom_domain_requested?: string | null;
+  custom_domain_status?: string | null;
 };
 
 type CalendarRow = { id: string; project_id: string; scheduled_for: string; item_type: string; channel: string | null; title: string; status: string };
@@ -125,7 +130,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
   if (ids.length) {
     const query = await service
       .from("service_projects")
-      .select("id, legacy_brief_id, status, current_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, robot_state, robot_interval_minutes, robot_tested_at, robot_test_note")
+      .select("id, legacy_brief_id, status, current_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, robot_state, robot_interval_minutes, robot_tested_at, robot_test_note, custom_domain, custom_domain_requested, custom_domain_status")
       .in("legacy_brief_id", ids);
     if (query.error) {
       // Migration 038 pendente: card continua com as colunas antigas.
@@ -151,7 +156,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
     ? await Promise.all([
         service
           .from("service_subscriptions")
-          .select("project_id, status, monthly_amount_cents, first_month_amount_cents, next_charge_at, pix_automatico_status")
+          .select("project_id, service_kind, status, monthly_amount_cents, first_month_amount_cents, next_charge_at, pix_automatico_status")
           .in("project_id", projectIds),
         service.from("service_payments").select("project_id, kind, status, amount_cents").in("project_id", projectIds),
       ])
@@ -191,6 +196,16 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
     return {};
   };
 
+  // Aplicativo do site + preços configuráveis (Etapa 5), só na aba de sites.
+  const [appsDoCliente, precosApp] = kind === "site"
+    ? await Promise.all([listMyApps(profile.id), getPrecosApp()])
+    : [[], { mensalCents: null, playStoreTaxaCents: null }];
+  const appDoProjeto = new Map(
+    (appsDoCliente as Awaited<ReturnType<typeof listMyApps>>)
+      .filter((a) => a.app.project_id)
+      .map((a) => [a.app.project_id as string, a])
+  );
+
   const projectOf = (briefId: string) => projects.find((p) => p.legacy_brief_id === briefId);
   const byBrief = (id: string, k: string) => ((files ?? []) as FileRow[]).filter((f) => f.brief_id === id && f.kind === k);
   const t = TITLE[kind];
@@ -220,7 +235,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
         const project = projectOf(b.id);
         const status = project?.status ?? (b.released_at ? "publicado" : b.status === "novo" ? "briefing" : "producao");
         const released = Boolean(b.released_at) || status === "aprovacao" || status === "publicado";
-        const subscription = (subscriptions ?? []).find((s) => s.project_id === project?.id);
+        const subscription = (subscriptions ?? []).find((s) => s.project_id === project?.id && s.service_kind === kind);
         const projectPayments = (payments ?? []).filter((p) => p.project_id === project?.id);
         const mensalProjeto = mensalCentsDe(kind, optsDe(project?.id)) ?? subscription?.monthly_amount_cents ?? null;
         const valor = project ? valorParaComecar(kind, project.package_amount_cents, optsDe(project.id)) : null;
@@ -415,6 +430,23 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
                   ? "Seu briefing está em análise. Depois do pagamento, a Vecorion começa a produção e a entrega aparece aqui."
                   : "Estamos trabalhando no seu pedido. Quando ficar pronto, a entrega aparece aqui."}
               </p>
+            )}
+
+            {/* Transformar o site em aplicativo + domínio próprio (Etapa 5) */}
+            {kind === "site" && project && (released || b.site_slug || project.delivery_url) && (
+              <TransformarEmApp
+                projectId={project.id}
+                nome={b.business || "Meu site"}
+                tipo="site"
+                mensalCents={precosApp.mensalCents}
+                playStoreTaxaCents={precosApp.playStoreTaxaCents}
+                app={resumoDoApp(appDoProjeto.get(project.id) ?? null)}
+                dominio={{
+                  atual: project.custom_domain ?? null,
+                  solicitado: project.custom_domain_requested ?? null,
+                  status: project.custom_domain_status ?? (project.custom_domain ? "ativo" : null),
+                }}
+              />
             )}
 
             {(refs.length > 0 || b.references_text) && (

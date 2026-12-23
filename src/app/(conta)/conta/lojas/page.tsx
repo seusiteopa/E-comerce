@@ -3,6 +3,9 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import CopyLinkButton from "@/components/conta/CopyLinkButton";
 import MeusPedidosServico from "@/components/conta/MeusPedidosServico";
+import TransformarEmApp from "@/components/conta/TransformarEmApp";
+import { getPrecosApp } from "@/lib/billing/precos-servicos";
+import { listMyApps, resumoDoApp } from "@/lib/apps/aplicativos-service";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { formatarReais } from "@/data/servicos";
@@ -16,19 +19,35 @@ export default async function MinhasLojasPage() {
   const profile = await requireAuthenticatedProfile();
   const service = createSupabaseServiceClient();
 
-  const { data: memberships } = await service
+  type StoreRow = {
+    id: string; slug: string; name: string; status: string; logo_url: string | null;
+    custom_domain?: string | null; custom_domain_requested?: string | null; custom_domain_status?: string | null;
+  };
+  // Domínio próprio (Etapa 5) com fallback enquanto a migration 041 não roda.
+  let membershipsQuery = await service
     .from("store_members")
-    .select("role, stores(id, slug, name, status, logo_url)")
+    .select("role, stores(id, slug, name, status, logo_url, custom_domain, custom_domain_requested, custom_domain_status)")
     .eq("user_id", profile.id);
+  if (membershipsQuery.error) {
+    membershipsQuery = await service
+      .from("store_members")
+      .select("role, stores(id, slug, name, status, logo_url)")
+      .eq("user_id", profile.id) as typeof membershipsQuery;
+  }
+  const memberships = membershipsQuery.data;
 
   const stores = (memberships ?? [])
-    .map((m) => ({ role: m.role, store: Array.isArray(m.stores) ? m.stores[0] : m.stores }))
-    .filter((m): m is { role: string; store: { id: string; slug: string; name: string; status: string; logo_url: string | null } } => Boolean(m.store));
+    .map((m) => ({ role: m.role, store: (Array.isArray(m.stores) ? m.stores[0] : m.stores) as StoreRow | null }))
+    .filter((m): m is { role: string; store: StoreRow } => Boolean(m.store));
+
+  // Aplicativo de cada loja + preços configuráveis (Etapa 5).
+  const [meusApps, precosApp] = await Promise.all([listMyApps(profile.id), getPrecosApp()]);
+  const appDaLoja = new Map(meusApps.filter((a) => a.app.store_id).map((a) => [a.app.store_id as string, a]));
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
   // Assinatura vinculada de cada loja (Etapa 4), garantindo a das antigas.
   const assinaturas = await listMySubscriptions(profile.id, null);
-  const assinaturaDaLoja = new Map(assinaturas.filter((a) => a.store_id).map((a) => [a.store_id as string, a]));
+  const assinaturaDaLoja = new Map(assinaturas.filter((a) => a.store_id && a.service_kind === "loja").map((a) => [a.store_id as string, a]));
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -100,6 +119,21 @@ export default async function MinhasLojasPage() {
                     Compartilhar no WhatsApp
                   </a>
                 </div>
+                {role === "dono" && (
+                  <TransformarEmApp
+                    storeId={store.id}
+                    nome={store.name}
+                    tipo="loja"
+                    mensalCents={precosApp.mensalCents}
+                    playStoreTaxaCents={precosApp.playStoreTaxaCents}
+                    app={resumoDoApp(appDaLoja.get(store.id) ?? null)}
+                    dominio={{
+                      atual: store.custom_domain ?? null,
+                      solicitado: store.custom_domain_requested ?? null,
+                      status: store.custom_domain_status ?? (store.custom_domain ? "ativo" : null),
+                    }}
+                  />
+                )}
               </li>
             );
           })}

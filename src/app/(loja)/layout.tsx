@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getVitrineColumns } from "@/lib/store/vitrine-columns";
 import { getCurrentStore } from "@/lib/store/current";
 import Footer from "@/components/layout/Footer";
@@ -13,6 +14,20 @@ import { storeBasePath } from "@/lib/store/base-path";
 // As configurações do site (logo, nome, faixa institucional) não mudam a
 // cada segundo — revalida a cada 5 minutos em vez de buscar do banco em
 // toda requisição de toda página da loja.
+
+/**
+ * App da loja (Etapa 5): a Loja Vecorion é o modelo instalável e a loja do
+ * cliente ganha o manifest quando assina o aplicativo. Sem assinatura o
+ * manifest responde 404 e nada é oferecido para instalar — a compra do
+ * visitante continua na web.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await getCurrentStore();
+  return {
+    manifest: `/pwa/loja/${store.slug}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: store.name, statusBarStyle: "black-translucent" },
+  };
+}
 
 export default async function LojaLayout({ children }: { children: React.ReactNode }) {
   const currentStore = await getCurrentStore();

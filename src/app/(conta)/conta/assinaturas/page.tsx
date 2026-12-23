@@ -78,7 +78,7 @@ export default async function MinhasAssinaturasPage() {
         <p className="font-mono-label text-xs uppercase text-ciano">Minhas assinaturas</p>
         <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Cada serviço, sua assinatura</h1>
         <p className="mt-2 max-w-xl text-sm text-white/80">
-          Loja, site, redes sociais, anúncios, robô e curso separados, com 90% OFF no primeiro mês de cada uma.
+          Loja, site, redes sociais, anúncios, robô, curso e aplicativo de cada loja/site separados, com 90% OFF no primeiro mês de cada uma.
           {assinaturas.length > 0 && <> Total mensal (valor normal): <strong className="text-ciano">{formatarReais(totalMensal)}/mês</strong>.</>}
         </p>
       </div>

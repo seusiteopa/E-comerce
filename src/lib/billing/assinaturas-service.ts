@@ -52,6 +52,7 @@ export async function ensureStoreSubscription(params: {
     .from("service_subscriptions")
     .select("id")
     .eq("store_id", params.storeId)
+    .eq("service_kind", "loja")
     .maybeSingle();
   if (existing) return existing.id;
 
@@ -91,7 +92,7 @@ export async function ensureStoreSubscription(params: {
   if (error) {
     // Migration 038/040 pendente ou corrida com outra criação: não quebra a loja.
     logger.warn("Assinatura da loja não criada (migration pendente?)", { storeId: params.storeId, error: error.message });
-    const { data: retry } = await service.from("service_subscriptions").select("id").eq("store_id", params.storeId).maybeSingle();
+    const { data: retry } = await service.from("service_subscriptions").select("id").eq("store_id", params.storeId).eq("service_kind", "loja").maybeSingle();
     return retry?.id ?? null;
   }
   return data.id;

@@ -8,12 +8,11 @@ import { redirect } from "next/navigation";
 import { requireAdminProfile, ForbiddenError, UnauthorizedError } from "@/lib/auth";
 import { requirePlatformAdmin } from "@/lib/platform";
 
-// Um único app instalável para o domínio inteiro (evita o conflito de dois
-// apps/manifests/service workers para a mesma origem no Android). O admin
-// usa o mesmo manifesto da loja — quem entra como administrador já é
-// levado direto para /admin no login (ver src/app/(conta)/login/page.tsx).
+// Painel dentro do app do sistema Vecorion (Etapa 5): mesmo manifest da
+// área do cliente. A loja pública tem o manifest dela (modelo/app assinado).
 export const metadata: Metadata = {
   title: "Vecorion Admin",
+  manifest: "/pwa/sistema.webmanifest",
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
