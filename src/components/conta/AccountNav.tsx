@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield, Share2, Megaphone, Bot, GraduationCap, CreditCard, BarChart3, Smartphone, Users } from "lucide-react";
+import { Home, Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield, Share2, Megaphone, Bot, GraduationCap, CreditCard, BarChart3, Smartphone, Users } from "lucide-react";
 
 // Área do cliente completa (Etapa 4): Lojas, Sites, Cursos, Imagens,
 // Vídeos, Redes Sociais, Anúncios, Robô, Compras/Downloads, Assinaturas
 // e Dados (Analytics) — tudo que a Vecorion guarda do cliente.
 const base = [
+  { href: "/conta", label: "Início", icon: Home },
   { href: "/conta/lojas", label: "Lojas", icon: Store },
   { href: "/conta/sites", label: "Sites", icon: Globe },
   { href: "/conta/cursos", label: "Cursos", icon: GraduationCap },
@@ -35,17 +36,17 @@ export default function AccountNav({ isPlatformAdmin = false }: { isPlatformAdmi
     <nav aria-label="Navegação da conta" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
       {items.map((item) => {
         const Icon = item.icon;
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = item.href === "/conta" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex shrink-0 items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors lg:shrink ${
-              active ? "bg-navy text-white shadow-sm" : "text-ink-soft hover:bg-paper hover:text-ink"
+            className={`flex min-h-[52px] shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors lg:shrink ${
+              active ? "border-navy bg-navy text-white shadow-sm" : "border-line bg-surface text-ink hover:border-navy/40 hover:text-navy"
             }`}
           >
-            <Icon size={17} aria-hidden="true" />
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full ${active ? "bg-white/15" : "bg-navy/10 text-navy"}`}><Icon size={18} aria-hidden="true" /></span>
             {item.label}
           </Link>
         );

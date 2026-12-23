@@ -207,7 +207,15 @@ export default async function ParceiroPage() {
           </p>
         </div>
 
-        <h2 className="mt-10 text-xl font-semibold text-ink">Carteira de clientes</h2>
+        <nav aria-label="Atalhos da agência" className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[{ href: "#carteira", label: "Carteira de clientes", dica: "Quem você cuida" }, { href: "#comissao", label: "Comissão e extrato", dica: "Quanto você ganhou" }, { href: "/conta", label: "Minha conta", dica: "Voltar para a conta" }].map((a) => (
+            <a key={a.href} href={a.href} className="flex min-h-[64px] flex-col justify-center rounded-2xl border border-line bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-navy/40">
+              <span className="font-semibold text-ink">{a.label}</span>
+              <span className="text-xs text-ink-soft">{a.dica}</span>
+            </a>
+          ))}
+        </nav>
+        <h2 id="carteira" className="mt-10 scroll-mt-6 text-xl font-semibold text-ink">Carteira de clientes</h2>
         {clientes.length === 0 ? (
           <p className="mt-3 rounded-2xl border border-dashed border-line bg-surface p-5 text-sm leading-relaxed text-ink-soft">
             Nenhum cliente na sua carteira ainda. Quando a Vecorion distribuir um cliente para a
@@ -346,7 +354,7 @@ export default async function ParceiroPage() {
           </>
         )}
 
-        <h2 className="mt-10 text-xl font-semibold text-ink">Comissão e extrato</h2>
+        <h2 id="comissao" className="mt-10 scroll-mt-6 text-xl font-semibold text-ink">Comissão e extrato</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
           Comissão recorrente sobre as assinaturas e vendas dos clientes da sua carteira enquanto
           estiverem ativos, no percentual configurado pela Vecorion no painel. O pagamento é feito

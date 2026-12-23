@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Smartphone, Store, Video } from "lucide-react";
+import { BarChart3, ChevronRight, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Smartphone, Store, Video } from "lucide-react";
 import { statusAssinatura } from "@/lib/billing/assinaturas";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -53,8 +53,9 @@ export default async function ContaHomePage() {
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-navy text-white"><Icon size={22} aria-hidden="true" /></span>
               <span>
                 <span className="block font-mono-label text-xs uppercase text-ink-soft">{c.label}</span>
-                <span className="block text-2xl font-semibold text-ink">{c.value}</span>
+                <span className="block text-2xl font-semibold text-ink">{c.value}</span><span className="block text-xs text-ink-soft">Toque para abrir</span>
               </span>
+              <ChevronRight size={20} aria-hidden="true" className="ml-auto shrink-0 text-ink-soft" />
             </Link>
           );
         })}

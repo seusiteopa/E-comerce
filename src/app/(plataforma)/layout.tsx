@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { requirePlatformPage } from "@/lib/platform";
 import PlataformaAlertas from "@/components/plataforma/PlataformaAlertas";
 import PlataformaNav from "@/components/plataforma/PlataformaNav";
@@ -13,7 +14,7 @@ export default async function PlataformaLayout({ children }: { children: React.R
         <Link href="/" className="text-sm font-semibold text-navy hover:underline">Página principal</Link>
         <span className="ml-auto text-sm font-bold text-ink">Painel da plataforma</span>
       </header>
-      <PlataformaNav />
+      <Suspense fallback={null}><PlataformaNav /></Suspense>
       <PlataformaAlertas />
       <main id="conteudo-principal">{children}</main>
     </>
