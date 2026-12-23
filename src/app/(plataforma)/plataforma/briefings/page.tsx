@@ -4,6 +4,8 @@ import { requirePlatformPage } from "@/lib/platform";
 import BriefingsList, { type BriefRow } from "@/components/plataforma/BriefingsList";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { BRIEF_LABEL, whatsappLink, type BriefKind, type BriefStatus } from "@/lib/briefing/schema";
+import PrecosConfiguraveis from "@/components/plataforma/PrecosConfiguraveis";
+import { getPrecosConfigurados } from "@/lib/billing/precos-servicos";
 
 export const metadata: Metadata = { title: "Painel de briefings", robots: { index: false, follow: false } };
 
@@ -67,7 +69,10 @@ export default async function PlataformaBriefingsPage() {
       <Container>
         <p className="text-xs font-semibold uppercase tracking-wide text-navy">Plataforma</p>
         <h1 className="mt-2 text-3xl font-semibold text-ink">Painel de briefings</h1>
-        <p className="mt-2 text-sm text-ink-soft">Briefings de loja, site, imagens e vídeos, com pagamento, assinatura e etapa de cada cliente. {novos} novo(s).</p>
+        <p className="mt-2 text-sm text-ink-soft">Briefings de todos os serviços (loja, site, imagens, vídeos, redes sociais, anúncios, robô e curso), com pagamento, assinatura e etapa de cada cliente. {novos} novo(s).</p>
+        <div className="mt-8">
+          <PrecosConfiguraveis precos={await getPrecosConfigurados()} />
+        </div>
         <div className="mt-8">
           <BriefingsList briefs={briefs} />
         </div>

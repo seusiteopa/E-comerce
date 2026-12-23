@@ -18,7 +18,7 @@ export default async function ContaSectionLayout({ children }: { children: React
         <Link href="/conta" className="block overflow-hidden rounded-3xl bg-gradient-to-br from-navy to-navy-deep p-6 text-white shadow-sm sm:p-8">
           <p className="font-mono-label text-xs uppercase text-white/70">Minha conta</p>
           <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">{firstName ? `Olá, ${firstName}` : "Olá"}</h1>
-          <p className="mt-1 text-sm text-white/80">Suas lojas, sites, imagens e vídeos num só lugar.</p>
+          <p className="mt-1 text-sm text-white/80">Suas lojas, sites, imagens, vídeos, redes sociais, anúncios, robô e cursos num só lugar.</p>
         </Link>
         <div className="mt-8 grid min-w-0 gap-8 lg:grid-cols-[230px_1fr]">
           <AccountNav isPlatformAdmin={isPlatformAdmin} hasPurchases={(count ?? 0) > 0} />

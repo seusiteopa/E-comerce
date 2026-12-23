@@ -13,6 +13,10 @@ const descriptionHint: Record<BriefKind, string> = {
   site: "Conte o que o site precisa ter: páginas, o que você vende ou divulga, cores e estilo.",
   imagens: "Conte quais imagens ou banners você precisa, onde vão ser usados e que texto devem ter.",
   videos: "Conte o que o vídeo precisa mostrar, onde vai ser publicado e a duração aproximada.",
+  "redes-sociais": "Conte sobre a empresa, os perfis e os temas do mês. Nunca pedimos sua senha.",
+  "gestao-anuncios": "Conte o que quer anunciar, a região e o investimento mensal pretendido.",
+  robo: "Conte os perfis, o número e as mensagens do robô.",
+  curso: "Conte o tema, os módulos e as aulas do curso.",
 };
 
 export default function BriefingForm({ initialKind }: { initialKind: BriefKind }) {

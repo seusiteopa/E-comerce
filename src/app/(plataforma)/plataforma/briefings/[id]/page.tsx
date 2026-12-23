@@ -7,6 +7,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import BriefDeliveryPanel, { type DeliveryFile } from "@/components/plataforma/BriefDeliveryPanel";
 import ProjectStageControl from "@/components/plataforma/ProjectStageControl";
 import ContratacaoPanel, { type ContratacaoInfo } from "@/components/plataforma/ContratacaoPanel";
+import ServicoRegistrosPanel, { type RegistrosInfo } from "@/components/plataforma/ServicoRegistrosPanel";
 import { BRIEF_LABEL, whatsappLink, type BriefKind } from "@/lib/briefing/schema";
 
 export const metadata: Metadata = { title: "Entrega do pedido", robots: { index: false, follow: false } };
@@ -25,7 +26,7 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
   const { data: files } = await service.from("brief_files").select("id, kind, url, media_type, name").eq("brief_id", id).order("created_at");
   const projectQuery = await service
     .from("service_projects")
-    .select("id, kind, status, current_version, production_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, client_decision_note")
+    .select("id, kind, status, current_version, production_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, client_decision_note, robot_state, robot_interval_minutes, robot_tested_at, robot_test_note")
     .eq("legacy_brief_id", id)
     .maybeSingle();
   // Migration 038 pendente: volta às colunas antigas sem quebrar o painel.
@@ -77,6 +78,33 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
       })),
     };
   }
+  // Etapa 3: calendário, acessos autorizados e estado do robô (tolerante à 039 pendente).
+  let registros: RegistrosInfo | null = null;
+  if (project) {
+    const [cal, acc] = await Promise.all([
+      service.from("service_calendar_items").select("id, scheduled_for, item_type, channel, title, status").eq("project_id", project.id).order("scheduled_for"),
+      service.from("service_access_records").select("id, provider, account_label, access_role, status").eq("project_id", project.id).order("created_at"),
+    ]);
+    const pr = project as Record<string, unknown>;
+    registros = {
+      projectId: project.id,
+      kind: project.kind,
+      calendar: (cal.error ? [] : cal.data ?? []).map((c) => ({
+        id: c.id, scheduledFor: c.scheduled_for, itemType: c.item_type, channel: c.channel, title: c.title, status: c.status,
+      })),
+      accesses: (acc.error ? [] : acc.data ?? []).map((a) => ({
+        id: a.id, provider: a.provider, accountLabel: a.account_label, accessRole: a.access_role, status: a.status,
+      })),
+      robot: project.kind === "robo"
+        ? {
+            estado: (pr.robot_state as string) ?? "nao_configurado",
+            intervaloMinutos: (pr.robot_interval_minutes as number) ?? null,
+            testadoEm: (pr.robot_tested_at as string) ?? null,
+            notaTeste: (pr.robot_test_note as string) ?? null,
+          }
+        : null,
+    };
+  }
   const entregas = (files ?? []).filter((f) => f.kind === "entrega") as DeliveryFile[];
   const refs = (files ?? []).filter((f) => f.kind === "referencia") as DeliveryFile[];
 
@@ -112,6 +140,12 @@ export default async function PlataformaBriefDetailPage({ params }: { params: Pr
         {contratacao && (
           <div className="mt-6">
             <ContratacaoPanel info={contratacao} />
+          </div>
+        )}
+
+        {registros && (
+          <div className="mt-6">
+            <ServicoRegistrosPanel info={registros} />
           </div>
         )}
 

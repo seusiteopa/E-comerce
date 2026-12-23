@@ -9,8 +9,16 @@ import { fluxoContratacao, formatarReais, primeiroMesCents, type PaginaServico }
  * o que é, o que recebe, para quem serve, preço com 90% OFF em destaque,
  * passo a passo do fluxo real e botão para o briefing. Sem promessa inventada.
  */
-export default function PaginaDeVendas({ pagina }: { pagina: PaginaServico }) {
-  const assinatura = pagina.mensalCents !== undefined;
+export default function PaginaDeVendas({
+  pagina,
+  precoConfiguradoCents = null,
+}: {
+  pagina: PaginaServico;
+  /** Preço definido no painel para robô/curso; null = "valor a definir", não cobra. */
+  precoConfiguradoCents?: number | null;
+}) {
+  const mensal = pagina.mensalCents ?? (pagina.precoTipo === "configuravel" ? precoConfiguradoCents ?? undefined : undefined);
+  const assinatura = mensal !== undefined;
   return (
     <>
       <section className="dark-tech">
@@ -28,12 +36,33 @@ export default function PaginaDeVendas({ pagina }: { pagina: PaginaServico }) {
                 <p className="font-mono-label text-xs uppercase text-ciano">90% OFF no primeiro mês</p>
                 <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
                   <span className="text-4xl font-bold text-white sm:text-5xl">
-                    {formatarReais(primeiroMesCents(pagina.mensalCents!))}
+                    {formatarReais(primeiroMesCents(mensal!))}
                   </span>
                   <span className="text-base text-white/70">no 1º mês</span>
                 </p>
                 <p className="mt-2 text-sm text-white/75">
-                  Depois {formatarReais(pagina.mensalCents!)}/mês {pagina.unidade ?? ""}, no Pix Automático a partir do 2º mês.
+                  Depois {formatarReais(mensal!)}/mês {pagina.unidade ?? ""}, no Pix Automático a partir do 2º mês.
+                </p>
+              </>
+            ) : pagina.precoTipo === "percentual" ? (
+              <>
+                <p className="font-mono-label text-xs uppercase text-ciano">90% OFF na taxa de gestão do 1º mês</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
+                  <span className="text-4xl font-bold text-white sm:text-5xl">20%</span>
+                  <span className="text-base text-white/70">do valor investido em anúncios</span>
+                </p>
+                <p className="mt-2 text-sm text-white/75">
+                  Exemplo: investindo R$ 600/mês em mídia, a gestão é R$ 120/mês — e no 1º mês você paga só
+                  R$ 12 da taxa (90% OFF). A mídia é separada e paga por você, na sua conta de anúncio.
+                </p>
+              </>
+            ) : pagina.precoTipo === "configuravel" ? (
+              <>
+                <p className="font-mono-label text-xs uppercase text-ciano">Valor a definir</p>
+                <p className="mt-2 text-3xl font-bold text-white sm:text-4xl">Falar com a Vecorion</p>
+                <p className="mt-2 text-sm text-white/75">
+                  Você já pode enviar o briefing: ele fica registrado na sua conta e nada é cobrado enquanto o
+                  valor não for definido. Definido o valor, vale o 90% OFF no primeiro mês.
                 </p>
               </>
             ) : (

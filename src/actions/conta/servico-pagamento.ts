@@ -51,8 +51,16 @@ export async function startServicePaymentAction(
   if (!ctx) return actionError("Pedido não encontrado.");
   const { profile, project } = ctx;
 
-  const valor = valorParaComecar(project.kind, project.package_amount_cents);
+  const { mensalOptsDoProjeto } = await import("@/lib/billing/precos-servicos");
+  const opts = await mensalOptsDoProjeto(project.kind, projectId);
+  const valor = valorParaComecar(project.kind, project.package_amount_cents, opts);
   if (!valor) {
+    if (project.kind === "robo" || project.kind === "curso") {
+      return actionError("O valor deste serviço ainda está a definir na Vecorion. Seu briefing já está registrado e nada é cobrado por enquanto — assim que o valor for definido, ele aparece aqui.");
+    }
+    if (project.kind === "gestao-anuncios") {
+      return actionError("Informe o investimento mensal em anúncios no briefing para calcular a taxa de gestão (20%).");
+    }
     return actionError("O valor do pacote ainda não foi fechado. Assim que a Vecorion definir, ele aparece aqui para você aprovar e pagar.");
   }
   if (ehAssinatura(project.kind) && !consentPixAutomatico) {

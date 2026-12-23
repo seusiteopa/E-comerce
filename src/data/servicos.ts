@@ -3,9 +3,9 @@
  * home, índice /servicos, páginas de vendas e cobrança da contratação.
  * Valores ainda não definidos ficam como "valor a definir" — nunca inventar.
  *
- * Etapa 2: páginas de vendas próprias de loja virtual, site e imagens/vídeos.
- * Os demais serviços ganham a página própria na Etapa 3, reusando o mesmo
- * modelo (campo `pagina`); até lá o card aponta para o contato.
+ * Etapa 3: todos os serviços têm página de vendas própria no mesmo modelo.
+ * Robô e curso têm preço configurável no painel (tabela platform_service_prices):
+ * enquanto estiver vazio, exibem "valor a definir" e nada é cobrado.
  */
 
 /** 90% OFF no primeiro mês: paga 10% do valor normal, arredondado ao centavo. */
@@ -28,7 +28,9 @@ export interface Servico {
   /** Valor mensal normal em centavos (assinaturas com preço definido). */
   mensalCents?: number;
   /** Tipo do projeto/briefing no sistema, quando já existe. */
-  kind?: "loja" | "site" | "imagens" | "videos";
+  kind?: "loja" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso";
+  /** Serviço de preço configurável no painel (robô/curso). */
+  configuravel?: "robo" | "curso";
   /** Para onde o card leva (página de vendas ou contato). */
   href: string;
   cta: string;
@@ -36,7 +38,9 @@ export interface Servico {
 
 export const PRECO_LOJA_CENTS = 8990; // R$ 89,90/mês por loja
 export const PRECO_SITE_CENTS = 2990; // R$ 29,90/mês por site
-export const PRECO_REDES_CENTS = 4990; // R$ 49,90/mês (página na Etapa 3)
+export const PRECO_REDES_CENTS = 4990; // R$ 49,90/mês
+/** Gestão de anúncios: 20% do investimento mensal em mídia do cliente. */
+export const GESTAO_PERCENTUAL = 0.2;
 
 export const servicos: Servico[] = [
   {
@@ -76,8 +80,9 @@ export const servicos: Servico[] = [
     preco: `${formatarReais(PRECO_REDES_CENTS)}/mês`,
     primeiroMes: `1º mês ${formatarReais(primeiroMesCents(PRECO_REDES_CENTS))} (90% OFF)`,
     mensalCents: PRECO_REDES_CENTS,
-    href: "/contato",
-    cta: "Falar com a Vecorion",
+    kind: "redes-sociais",
+    href: "/servicos/redes-sociais",
+    cta: "Ver redes sociais",
   },
   {
     slug: "gestao-anuncios",
@@ -85,26 +90,51 @@ export const servicos: Servico[] = [
     resumo: "Gestão dos seus anúncios no Google, Facebook e Instagram, com briefing mensal. O valor investido em mídia é pago por você, na sua conta; a Vecorion cobra só a gestão.",
     preco: "20% do valor investido",
     primeiroMes: "90% OFF na taxa de gestão do 1º mês",
-    href: "/contato",
-    cta: "Falar com a Vecorion",
+    kind: "gestao-anuncios",
+    href: "/servicos/gestao-anuncios",
+    cta: "Ver gestão de anúncios",
   },
   {
     slug: "curso",
     nome: "Curso online",
     resumo: "Plataforma de cursos dentro do sistema Vecorion, com aulas e módulos e venda pela sua loja.",
     preco: "Valor a definir — falar com a Vecorion",
-    href: "/contato",
-    cta: "Falar com a Vecorion",
+    kind: "curso",
+    configuravel: "curso",
+    href: "/servicos/curso",
+    cta: "Ver o curso online",
   },
   {
     slug: "robo",
     nome: "Robô Instagram + WhatsApp",
     resumo: "Comentário no seu Reel ou post dispara direct para quem comentou, com proteção anti-spam, e respostas automáticas no WhatsApp. Conexão com autorização do dono, sem senha.",
     preco: "Valor a definir — falar com a Vecorion",
-    href: "/contato",
-    cta: "Falar com a Vecorion",
+    kind: "robo",
+    configuravel: "robo",
+    href: "/servicos/robo",
+    cta: "Ver o robô",
   },
 ];
+
+/**
+ * Preço exibido no card (home e /servicos). Para robô/curso, usa o valor
+ * configurado no painel quando existir; vazio = "valor a definir".
+ */
+export function precoCard(
+  servico: Servico,
+  configurados: Partial<Record<"robo" | "curso", number | null>> = {}
+): { preco: string; primeiroMes?: string } {
+  if (servico.configuravel) {
+    const cents = configurados[servico.configuravel];
+    if (cents && cents > 0) {
+      return {
+        preco: `${formatarReais(cents)}/mês`,
+        primeiroMes: `1º mês ${formatarReais(primeiroMesCents(cents))} (90% OFF)`,
+      };
+    }
+  }
+  return { preco: servico.preco, primeiroMes: servico.primeiroMes };
+}
 
 export const fluxoContratacao = [
   { titulo: "Briefing", texto: "Você conta o que precisa, nas perguntas certas de cada serviço. Fica salvo na sua conta." },
@@ -122,8 +152,12 @@ export interface PaginaServico {
   oQueE: string;
   recebe: string[];
   paraQuem: string[];
-  /** Assinatura com preço definido; ausente = pacote conforme briefing. */
+  /** Assinatura com preço definido; ausente = pacote/percentual/configurável. */
   mensalCents?: number;
+  /** Como o preço é apresentado: assinatura fixa, pacote, 20% do investimento ou configurável no painel. */
+  precoTipo?: "assinatura" | "pacote" | "percentual" | "configuravel";
+  /** Serviço de preço configurável (robô/curso): valor vem do painel. */
+  configuravel?: "robo" | "curso";
   unidade?: string;
   observacaoPreco: string;
   /** Botões de começo: levam ao briefing específico. */
@@ -204,6 +238,103 @@ export const paginasServicos: PaginaServico[] = [
       { label: "Pedir imagens e banners", href: "/pedido/imagens" },
       { label: "Pedir vídeos", href: "/pedido/videos" },
     ],
+  },
+  {
+    slug: "redes-sociais",
+    nome: "Redes sociais",
+    chamada: "30 Stories, 16 posts e 12 Reels por mês, produzidos em lote e agendados para você",
+    oQueE:
+      "A Vecorion produz e agenda o conteúdo das suas redes: 30 Stories, 16 posts e 12 Reels por mês — os mesmos Reels também como Shorts no YouTube. Todo mês você define os temas no briefing mensal, acompanha o calendário do que será publicado no card do pedido e a publicação só acontece com a sua autorização, sem você passar sua senha: o acesso é como gerente/editor nas ferramentas oficiais (Meta Business Suite, YouTube Studio e Google/Maps).",
+    recebe: [
+      "30 Stories, 16 posts e 12 Reels por mês (Reels também publicados como Shorts)",
+      "Produção em lote e agendamento, sem você precisar postar todo dia",
+      "Briefing inicial e briefing mensal de temas, salvo na sua conta",
+      "Calendário do que será publicado, visível no card do pedido",
+      "Publicação só com a sua autorização, sem pedir sua senha",
+      "Acessos autorizados registrados no sistema (nunca guardamos sua senha)",
+    ],
+    paraQuem: [
+      "Quem sabe que precisa postar, mas não tem tempo de produzir todo dia",
+      "Loja ou prestador de serviço que quer presença constante nas redes",
+      "Quem quer conteúdo planejado por temas do mês, não post solto",
+    ],
+    mensalCents: PRECO_REDES_CENTS,
+    precoTipo: "assinatura",
+    observacaoPreco:
+      "Assinatura mensal com 90% OFF no primeiro mês. A publicação usa acesso autorizado por você nas ferramentas oficiais (gerente/editor) — sua senha nunca é pedida nem guardada.",
+    comecar: [{ label: "Começar minhas redes sociais", href: "/pedido/redes-sociais" }],
+  },
+  {
+    slug: "gestao-anuncios",
+    nome: "Gestão de anúncios",
+    chamada: "Anúncios no Google, Facebook e Instagram gerenciados pela Vecorion",
+    oQueE:
+      "A Vecorion cuida das suas campanhas no Google, Facebook e Instagram: briefing inicial e mensal para definir oferta, público e região, criação e acompanhamento dos anúncios e registro das contas no seu card. A conta de anúncio e o pagamento da mídia são seus — a Vecorion entra como gestor autorizado, sem pedir sua senha.",
+    recebe: [
+      "Gestão de campanhas no Google, Facebook e Instagram",
+      "Briefing inicial e briefing mensal (oferta, público, região e temas)",
+      "Taxa de gestão calculada automaticamente: 20% do investimento mensal",
+      "Contas de anúncio e acesso de gestor registrados no sistema, sem senha",
+      "Acompanhamento pelo card do pedido, na sua conta",
+    ],
+    paraQuem: [
+      "Quem quer anunciar, mas não sabe configurar campanha",
+      "Loja ou serviço local que quer aparecer para quem está procurando",
+      "Quem já anuncia e quer alguém cuidando da gestão todo mês",
+    ],
+    precoTipo: "percentual",
+    observacaoPreco:
+      "A Vecorion cobra só a gestão: 20% do valor que você investir em mídia, com 90% OFF nessa taxa no primeiro mês. O investimento em anúncios é separado e pago por você, direto na sua conta de anúncio — o desconto nunca é sobre a mídia.",
+    comecar: [{ label: "Começar a gestão de anúncios", href: "/pedido/gestao-anuncios" }],
+  },
+  {
+    slug: "robo",
+    nome: "Robô Instagram + WhatsApp",
+    chamada: "Comentou no seu Reel ou post, recebeu direct. E o WhatsApp respondendo sozinho",
+    oQueE:
+      "O robô da Vecorion envia direct para quem comenta no seu Reel ou post — com proteção anti-spam e intervalo mínimo por pessoa configurável, para não virar spam — e responde automaticamente no WhatsApp com as mensagens que você definir no briefing. A conexão das contas é feita com autorização do dono, sem senha, e o estado do seu robô fica visível no card: configurado, conectado e testado são etapas separadas — ele só é considerado funcionando depois de um teste real registrado.",
+    recebe: [
+      "Direct automático para quem comenta no seu Reel ou post",
+      "Proteção anti-spam com intervalo mínimo por pessoa configurável",
+      "Respostas automáticas no WhatsApp com as suas mensagens",
+      "Briefing com perfis, número, mensagens e palavras de ativação",
+      "Conexão com autorização do dono, sem pedir sua senha",
+      "Estado honesto no card: configurado / conectado / testado",
+    ],
+    paraQuem: [
+      "Quem usa comentário como chamada para direct e perde tempo respondendo um por um",
+      "Quem recebe as mesmas perguntas no WhatsApp todo dia",
+      "Quem quer atender rápido sem ficar preso no celular",
+    ],
+    precoTipo: "configuravel",
+    configuravel: "robo",
+    observacaoPreco:
+      "Valor mensal definido pela Vecorion no painel. Enquanto estiver como \u201cvalor a definir\u201d, você pode enviar o briefing e nada é cobrado. Definido o valor, vale o 90% OFF no primeiro mês da assinatura.",
+    comecar: [{ label: "Pedir meu robô", href: "/pedido/robo" }],
+  },
+  {
+    slug: "curso",
+    nome: "Curso online",
+    chamada: "Seu curso com aulas e módulos dentro do sistema Vecorion, vendido pela sua loja",
+    oQueE:
+      "A Vecorion monta a estrutura do seu curso dentro do sistema: módulos e aulas organizados, página de venda e venda pela sua loja, com o aluno acessando o conteúdo na própria conta. Você conta no briefing o tema, os módulos, as aulas e como quer vender, acompanha a produção pelo card do pedido e recebe a entrega nele.",
+    recebe: [
+      "Estrutura de curso com módulos e aulas dentro do sistema Vecorion",
+      "Venda do curso pela sua loja, com pagamento por Pix para os alunos",
+      "Área do aluno na conta dele, com acesso às aulas compradas",
+      "Briefing salvo na sua conta, com histórico de versões",
+      "Entrega no card do pedido, com o link do curso",
+    ],
+    paraQuem: [
+      "Quem tem conhecimento para ensinar e quer vender sem montar plataforma sozinho",
+      "Profissional que quer transformar atendimento em curso gravado",
+      "Quem já vende pela loja e quer acrescentar um curso ao catálogo",
+    ],
+    precoTipo: "configuravel",
+    configuravel: "curso",
+    observacaoPreco:
+      "Valor definido pela Vecorion no painel. Enquanto estiver como \u201cvalor a definir\u201d, você pode enviar o briefing e nada é cobrado. Definido o valor, vale o 90% OFF no primeiro mês da assinatura.",
+    comecar: [{ label: "Criar meu curso", href: "/pedido/curso" }],
   },
 ];
 

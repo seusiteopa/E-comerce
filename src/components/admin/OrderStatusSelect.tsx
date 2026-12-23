@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatusAction } from "@/actions/admin/pedidos";
+import { autoPrintOrder } from "@/lib/print/auto";
 
 const statusOptions = [
   { value: "aguardando_pagamento", label: "Aguardando pagamento" },
@@ -22,8 +23,14 @@ export default function OrderStatusSelect({ orderId, currentStatus }: { orderId:
       value={currentStatus}
       disabled={isPending}
       onChange={(e) => {
+        const status = e.target.value;
         startTransition(async () => {
-          await updateOrderStatusAction({ orderId, status: e.target.value });
+          await updateOrderStatusAction({ orderId, status });
+          // Confirmou o pedido: se a impressão automática estiver ligada,
+          // saem as vias COZINHA + MOTOBOY (uma vez por pedido).
+          if (status === "pago" || status === "em_separacao") {
+            await autoPrintOrder(orderId).catch(() => undefined);
+          }
           router.refresh();
         });
       }}

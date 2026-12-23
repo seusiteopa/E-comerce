@@ -99,10 +99,11 @@ export async function createProjectAction(input: { kind: string; data: unknown; 
     if (filesError) logger.warn("Projeto criado, mas os arquivos não foram salvos", { error: filesError.message });
   }
 
-  // Assinatura da contratação (loja/site): nasce aguardando o Pix do 1º mês
-  // com 90% OFF. Imagens/vídeos são pacote fechado, sem assinatura.
+  // Assinatura da contratação: nasce aguardando o Pix do 1º mês com 90% OFF
+  // (gestão = 20% do investimento do briefing; robô/curso só com preço
+  // configurado no painel). Imagens/vídeos são pacote fechado, sem assinatura.
   const { ensureServiceSubscription } = await import("@/lib/billing/servico-pagamento");
-  await ensureServiceSubscription({ userId: profile.id, projectId: project.id, kind: kind.data, payerEmail: user?.email ?? null }).catch(() => null);
+  await ensureServiceSubscription({ userId: profile.id, projectId: project.id, kind: kind.data, payerEmail: user?.email ?? null, briefingData: data as Record<string, unknown> }).catch(() => null);
 
   await notifyPlatformOwner({ title: "Novo pedido de serviço", body: `${PROJECT_LABEL[kind.data]} de ${title}`, url: `/plataforma/briefings/${legacy.id}` });
   revalidatePath("/conta", "layout");

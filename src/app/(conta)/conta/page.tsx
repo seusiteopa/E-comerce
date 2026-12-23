@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Globe, ImageIcon, Store, Video } from "lucide-react";
+import { Bot, Globe, GraduationCap, ImageIcon, Megaphone, Share2, Store, Video } from "lucide-react";
 import { requireAuthenticatedProfile } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -20,6 +20,10 @@ export default async function ContaHomePage() {
     { href: "/conta/sites", label: "Meus sites", value: count("site"), icon: Globe },
     { href: "/conta/imagens", label: "Minhas imagens", value: count("imagens"), icon: ImageIcon },
     { href: "/conta/videos", label: "Meus vídeos", value: count("videos"), icon: Video },
+    { href: "/conta/redes-sociais", label: "Redes sociais", value: count("redes-sociais"), icon: Share2 },
+    { href: "/conta/anuncios", label: "Anúncios", value: count("gestao-anuncios"), icon: Megaphone },
+    { href: "/conta/robo", label: "Robô", value: count("robo"), icon: Bot },
+    { href: "/conta/cursos", label: "Cursos", value: count("curso"), icon: GraduationCap },
   ];
 
   return (
@@ -46,6 +50,7 @@ export default async function ContaHomePage() {
           <Link href="/servicos/site" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um site</Link>
           <Link href="/servicos/imagens-videos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir imagens</Link>
           <Link href="/servicos/imagens-videos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Pedir um vídeo</Link>
+          <Link href="/servicos" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:bg-paper">Todos os serviços</Link>
         </div>
       </div>
     </div>

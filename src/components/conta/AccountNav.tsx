@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield } from "lucide-react";
+import { Store, User, Globe, ImageIcon, Video, ShoppingBag, Shield, Share2, Megaphone, Bot, GraduationCap } from "lucide-react";
 
 const base = [
   { href: "/conta/lojas", label: "Minhas lojas", icon: Store },
   { href: "/conta/sites", label: "Meus sites", icon: Globe },
   { href: "/conta/imagens", label: "Minhas imagens", icon: ImageIcon },
   { href: "/conta/videos", label: "Meus vídeos", icon: Video },
+  { href: "/conta/redes-sociais", label: "Redes sociais", icon: Share2 },
+  { href: "/conta/anuncios", label: "Anúncios", icon: Megaphone },
+  { href: "/conta/robo", label: "Robô", icon: Bot },
+  { href: "/conta/cursos", label: "Cursos", icon: GraduationCap },
   { href: "/conta/dados", label: "Dados da conta", icon: User },
 ];
 

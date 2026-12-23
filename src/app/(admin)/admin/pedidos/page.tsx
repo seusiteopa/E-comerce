@@ -3,6 +3,7 @@ import Container from "@/components/ui/Container";
 import AdminDataTable, { AdminColumn } from "@/components/admin/AdminDataTable";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import PrintOrderButton from "@/components/admin/PrintOrderButton";
+import PrinterControls from "@/components/admin/PrinterControls";
 import NovoPedidoAlert from "@/components/admin/NovoPedidoAlert";
 import PushToggle from "@/components/admin/PushToggle";
 import { groupOrderLines } from "@/lib/pedidos/agrupar";
@@ -82,6 +83,9 @@ export default async function AdminPedidosPage() {
       <Container className="py-8">
         <div className="mb-4"><PushToggle /></div>
         <NovoPedidoAlert knownPaidIds={rows.filter((r) => r.status === "pago" && r.channel !== "balcao").map((r) => r.id)} />
+      <div className="mb-5">
+        <PrinterControls />
+      </div>
         <AdminDataTable columns={columns} rows={rows} emptyLabel="Nenhum pedido ainda." />
       </Container>
     </>

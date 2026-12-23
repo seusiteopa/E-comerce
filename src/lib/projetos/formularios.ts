@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { normalizeWhatsapp } from "@/lib/briefing/schema";
 
-export type ProjectKind = "loja" | "site" | "imagens" | "videos";
-export const PROJECT_KINDS: ProjectKind[] = ["loja", "site", "imagens", "videos"];
+export type ProjectKind = "loja" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso";
+export const PROJECT_KINDS: ProjectKind[] = ["loja", "site", "imagens", "videos", "redes-sociais", "gestao-anuncios", "robo", "curso"];
 
 export const PROJECT_LABEL: Record<ProjectKind, string> = {
   loja: "Loja virtual",
   site: "Site",
   imagens: "Imagens",
   videos: "Vídeos",
+  "redes-sociais": "Redes sociais",
+  "gestao-anuncios": "Gestão de anúncios",
+  robo: "Robô Instagram + WhatsApp",
+  curso: "Curso online",
 };
 
 export type FieldType = "text" | "textarea" | "select" | "multiselect";
@@ -147,6 +151,110 @@ export const FORMULARIOS: Record<ProjectKind, Section[]> = {
       area("observacoes", "Observações"),
     ] },
   ],
+
+  "redes-sociais": [
+    { title: "Sobre a empresa e os perfis", fields: [
+      text("empresa", "Nome da empresa", { required: true }),
+      text("segmento", "Segmento", { required: true, placeholder: "Ex.: loja de roupas, clínica, jardinagem" }),
+      area("descricao", "O que a empresa vende/oferece", { required: true }),
+      text("instagram", "Instagram (@ ou link)", { required: true }),
+      text("facebook", "Página do Facebook (link)"),
+      text("youtube", "Canal do YouTube (link)"),
+      text("google_maps", "Perfil no Google/Maps (link ou nome)"),
+      text("publico", "Público-alvo"),
+    ] },
+    { title: "Conteúdo do mês", fields: [
+      area("temas_mes", "Temas do primeiro mês", { required: true, help: "Produtos, serviços, promoções e assuntos que devem aparecer. Todo mês você envia um novo briefing de temas atualizando este." }),
+      multi("objetivos", "Objetivos do conteúdo", ["Vender", "Receber pedidos no WhatsApp", "Ganhar seguidores", "Mostrar bastidores/trabalho", "Divulgar promoções", "Fortalecer a marca"], { required: true }),
+      pick("estilo", "Estilo do conteúdo", ESTILOS),
+      text("cores", "Cores e identidade visual"),
+      area("restricoes", "O que NÃO postar", { help: "Temas, palavras ou formatos que você não quer nas suas redes." }),
+      area("referencias", "Referências", { help: "Perfis ou posts que você gosta. Imagens você anexa mais abaixo." }),
+    ] },
+    { title: "Autorização de publicação (sem senha)", fields: [
+      pick("acesso_meta", "Meta Business Suite (Instagram/Facebook)", ["Já autorizei a Vecorion", "Vou autorizar com a orientação da Vecorion", "Ainda não tenho Business Suite"], { required: true, help: "A publicação é feita com acesso de gerente/editor autorizado por você. Nunca pedimos sua senha." }),
+      pick("acesso_youtube", "YouTube Studio (Shorts)", ["Já autorizei a Vecorion como editor", "Vou autorizar com a orientação da Vecorion", "Não vou usar YouTube por enquanto"]),
+      pick("acesso_google", "Google/Maps (perfil da empresa)", ["Já autorizei a Vecorion como gerente", "Vou autorizar com a orientação da Vecorion", "Não tenho perfil no Google ainda"]),
+    ] },
+    { title: "Contato", fields: [
+      text("whatsapp", "WhatsApp (com DDD)", { required: true, placeholder: "(19) 99999-9999" }),
+      text("email_contato", "E-mail de contato"),
+      area("observacoes", "Observações adicionais"),
+    ] },
+  ],
+  "gestao-anuncios": [
+    { title: "Sobre a empresa e a oferta", fields: [
+      text("empresa", "Nome da empresa", { required: true }),
+      text("segmento", "Segmento", { required: true }),
+      area("descricao", "O que você quer anunciar", { required: true, help: "Produto, serviço ou oferta principal das campanhas." }),
+      text("publico", "Público-alvo"),
+      text("regiao", "Região dos anúncios", { required: true, placeholder: "Ex.: Indaiatuba e região, todo o Brasil" }),
+      text("link_destino", "Link de destino (loja, site ou WhatsApp)"),
+    ] },
+    { title: "Investimento e plataformas", fields: [
+      text("investimento_mensal", "Investimento mensal em anúncios (R$)", { required: true, placeholder: "Ex.: 600", help: "Valor que você pretende investir em mídia por mês, pago por você na sua conta de anúncio. A gestão da Vecorion é 20% desse valor (90% OFF na taxa do 1º mês)." }),
+      multi("plataformas", "Onde anunciar", ["Google", "Facebook", "Instagram"], { required: true }),
+      area("temas_mes", "Temas e ofertas do primeiro mês", { required: true, help: "Promoções e assuntos do mês. Todo mês você atualiza este briefing com os temas novos." }),
+      pick("ja_anuncia", "Você já anuncia hoje?", ["Sim, já tenho campanhas", "Já anunciei antes", "Nunca anunciei"], { required: true }),
+    ] },
+    { title: "Contas de anúncio (sem senha)", fields: [
+      text("conta_google_ads", "Conta do Google Ads (ID ou nome)"),
+      text("conta_meta_ads", "Conta de anúncios do Facebook/Instagram (ID ou nome)"),
+      pick("acesso_gestor", "Acesso de gestor para a Vecorion", ["Já autorizei a Vecorion como gestor", "Vou autorizar com a orientação da Vecorion", "Ainda não tenho conta de anúncio"], { required: true, help: "A conta e o pagamento da mídia continuam seus. Nunca pedimos sua senha." }),
+    ] },
+    { title: "Contato", fields: [
+      text("whatsapp", "WhatsApp (com DDD)", { required: true, placeholder: "(19) 99999-9999" }),
+      text("email_contato", "E-mail de contato"),
+      area("observacoes", "Observações adicionais"),
+    ] },
+  ],
+  robo: [
+    { title: "Perfis e número", fields: [
+      text("empresa", "Nome da empresa", { required: true }),
+      text("segmento", "Segmento", { required: true }),
+      text("instagram", "Instagram (@ ou link)", { required: true, help: "Perfil onde os comentários em Reels/posts vão disparar o direct." }),
+      text("whatsapp_numero", "Número do WhatsApp do robô (com DDD)", { required: true, placeholder: "(19) 99999-9999", help: "Número que vai responder automaticamente. A conexão é feita com autorização do dono, sem senha." }),
+      pick("conexao", "Conexão das contas", ["Já autorizei a conexão", "Vou autorizar com a orientação da Vecorion", "Preciso de ajuda para conectar"], { required: true }),
+    ] },
+    { title: "Mensagens e ativação", fields: [
+      area("mensagem_direct", "Mensagem do direct para quem comentar", { required: true, help: "Texto que a pessoa recebe no direct depois de comentar. Pode incluir link da loja/produto." }),
+      text("palavras_ativacao", "Palavras de ativação no comentário", { placeholder: "Ex.: eu quero, link, preço — vazio = qualquer comentário" }),
+      area("mensagem_whatsapp", "Resposta automática no WhatsApp", { required: true, help: "Mensagem de boas-vindas/resposta que o robô envia. Pode listar opções (ex.: 1 preços, 2 endereço)." }),
+      area("palavras_whatsapp", "Palavras-chave no WhatsApp e respostas", { help: "Ex.: \u201cpreço\u201d → tabela de preços; \u201chorário\u201d → horário de funcionamento." }),
+      text("intervalo_minutos", "Intervalo mínimo por pessoa (minutos)", { placeholder: "Ex.: 60", help: "Proteção anti-spam: a mesma pessoa não recebe direct de novo antes desse intervalo. Vazio = padrão definido na configuração." }),
+    ] },
+    { title: "Contato", fields: [
+      text("whatsapp", "Seu WhatsApp de contato (com DDD)", { required: true, placeholder: "(19) 99999-9999" }),
+      text("email_contato", "E-mail de contato"),
+      area("observacoes", "Observações adicionais"),
+    ] },
+  ],
+  curso: [
+    { title: "Sobre o curso", fields: [
+      text("empresa", "Nome do curso ou da sua marca", { required: true }),
+      text("segmento", "Tema do curso", { required: true, placeholder: "Ex.: jardinagem para iniciantes, vendas no WhatsApp" }),
+      area("descricao", "O que o aluno aprende", { required: true }),
+      text("publico", "Para quem é o curso"),
+      pick("nivel", "Nível", ["Iniciante", "Intermediário", "Avançado", "Todos os níveis"]),
+    ] },
+    { title: "Aulas e módulos", fields: [
+      area("modulos", "Módulos do curso", { required: true, help: "Liste os módulos e, se já souber, as aulas de cada um." }),
+      pick("material", "Material das aulas", ["Já tenho os vídeos gravados", "Vou gravar com orientação da Vecorion", "Preciso produzir o material com a Vecorion"], { required: true }),
+      multi("extras", "Além das aulas, o curso terá", ["Material em PDF", "Certificado", "Grupo de alunos", "Aulas ao vivo", "Exercícios"], {}),
+      text("preco_curso", "Preço de venda pretendido do curso (R$)", { placeholder: "Ex.: 97,00 — pode definir depois" }),
+    ] },
+    { title: "Venda e visual", fields: [
+      pick("venda", "Como o curso será vendido", ["Pela minha loja no sistema Vecorion", "Ainda não tenho loja — quero criar", "Página de venda do curso"], { required: true }),
+      text("cores", "Cores e identidade visual"),
+      pick("estilo", "Estilo desejado", ESTILOS),
+      area("referencias", "Referências", { help: "Cursos ou páginas que você gosta. Imagens você anexa mais abaixo." }),
+    ] },
+    { title: "Contato", fields: [
+      text("whatsapp", "WhatsApp (com DDD)", { required: true, placeholder: "(19) 99999-9999" }),
+      text("email_contato", "E-mail de contato"),
+      area("observacoes", "Observações adicionais"),
+    ] },
+  ],
 };
 
 export function fieldsOf(kind: ProjectKind): FieldDef[] {
@@ -175,6 +283,13 @@ export function briefingSchemaFor(kind: ProjectKind) {
     const normalized = normalizeWhatsapp(digits);
     if (normalized.length < 12 || normalized.length > 13) {
       ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "Informe um WhatsApp com DDD." });
+    }
+    if (kind === "gestao-anuncios") {
+      const raw = String((data as Record<string, unknown>).investimento_mensal ?? "");
+      const valor = Number(raw.replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3})/g, "").replace(",", "."));
+      if (!Number.isFinite(valor) || valor <= 0) {
+        ctx.addIssue({ code: "custom", path: ["investimento_mensal"], message: "Informe o investimento mensal em anúncios A gestão é 20% desse valor." });
+      }
     }
   });
 }

@@ -20,23 +20,48 @@ export function pixAutomaticoProvider(): string {
   return process.env.PIX_AUTOMATICO_PROVIDER?.trim() || "mercadopago";
 }
 
-/** Garante a assinatura do projeto (loja/site). Tolerante à migration 038 pendente. */
+/**
+ * Garante a assinatura do projeto. Tolerante às migrations 038/039 pendentes.
+ * Sem mensal resolvido (robô/curso sem preço configurado, gestão sem
+ * investimento) não cria assinatura e nada é cobrado. Se o valor mudar
+ * antes do pagamento do 1º mês (investimento atualizado no briefing ou
+ * preço definido no painel), a assinatura aguardando pagamento acompanha.
+ */
 export async function ensureServiceSubscription(params: {
   userId: string;
   projectId: string;
   kind: string;
   payerEmail: string | null;
+  /** Mensal já resolvido (gestão = 20% do investimento; robô/curso = preço do painel). */
+  mensalCents?: number | null;
+  briefingData?: Record<string, unknown> | null;
 }): Promise<string | null> {
   if (!ehAssinatura(params.kind)) return null;
-  const mensal = mensalCentsDe(params.kind);
-  if (mensal === null) return null;
+  let mensal = params.mensalCents ?? mensalCentsDe(params.kind);
+  if (mensal === null) {
+    const { mensalDoProjeto } = await import("@/lib/billing/precos-servicos");
+    mensal = await mensalDoProjeto(params.kind, params.projectId, params.briefingData);
+  }
+  if (mensal === null || mensal <= 0) return null;
   const service = createSupabaseServiceClient();
   const { data: existing } = await service
     .from("service_subscriptions")
-    .select("id")
+    .select("id, status, monthly_amount_cents")
     .eq("project_id", params.projectId)
     .maybeSingle();
-  if (existing) return existing.id;
+  if (existing) {
+    if (existing.status === "aguardando_pagamento" && existing.monthly_amount_cents !== mensal) {
+      await service
+        .from("service_subscriptions")
+        .update({
+          monthly_amount_cents: mensal,
+          first_month_amount_cents: primeiroMesCents(mensal),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+    }
+    return existing.id;
+  }
   const { data, error } = await service
     .from("service_subscriptions")
     .insert({

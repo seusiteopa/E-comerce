@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const BRIEF_KINDS = ["loja", "site", "imagens", "videos"] as const;
+export const BRIEF_KINDS = ["loja", "site", "imagens", "videos", "redes-sociais", "gestao-anuncios", "robo", "curso"] as const;
 export type BriefKind = (typeof BRIEF_KINDS)[number];
 
 export const BRIEF_LABEL: Record<BriefKind, string> = {
@@ -8,6 +8,10 @@ export const BRIEF_LABEL: Record<BriefKind, string> = {
   site: "Site personalizado",
   imagens: "Imagens e banners",
   videos: "Vídeos",
+  "redes-sociais": "Redes sociais",
+  "gestao-anuncios": "Gestão de anúncios",
+  robo: "Robô Instagram + WhatsApp",
+  curso: "Curso online",
 };
 
 export const BRIEF_STATUS = ["novo", "em_atendimento", "concluido"] as const;

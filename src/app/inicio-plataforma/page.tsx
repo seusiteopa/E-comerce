@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import Reveal from "@/components/servicos/Reveal";
-import { fluxoContratacao, servicos } from "@/data/servicos";
+import { fluxoContratacao, precoCard, servicos } from "@/data/servicos";
+import { getPrecosConfigurados } from "@/lib/billing/precos-servicos";
 import { whatsappHref } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -22,7 +23,10 @@ export const metadata: Metadata = {
  * 90% OFF visíveis, card da Loja Vecorion, passo a passo do fluxo real e
  * motion dark tech. Substitui o HTML estático antigo (sem preços).
  */
-export default function InicioPlataformaPage() {
+export const dynamic = "force-dynamic";
+
+export default async function InicioPlataformaPage() {
+  const precosConfigurados = await getPrecosConfigurados();
   return (
     <div className="min-h-screen bg-navy-deep text-white">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-deep/85 backdrop-blur">
@@ -140,8 +144,10 @@ export default function InicioPlataformaPage() {
                 <article className="card-dark-tech flex h-full flex-col rounded-3xl border border-white/12 bg-white/5 p-6">
                   <h3 className="text-lg font-bold">{servico.nome}</h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-white/70">{servico.resumo}</p>
-                  <p className="mt-4 text-base font-bold text-white">{servico.preco}</p>
-                  {servico.primeiroMes && <p className="text-sm font-semibold text-ciano">{servico.primeiroMes}</p>}
+                  <p className="mt-4 text-base font-bold text-white">{precoCard(servico, precosConfigurados).preco}</p>
+                  {precoCard(servico, precosConfigurados).primeiroMes && (
+                    <p className="text-sm font-semibold text-ciano">{precoCard(servico, precosConfigurados).primeiroMes}</p>
+                  )}
                   <Link
                     href={servico.href}
                     className="mt-4 inline-flex items-center justify-center rounded-full border border-ciano/50 px-5 py-2.5 text-sm font-semibold text-ciano transition hover:bg-ciano hover:text-navy-deep"

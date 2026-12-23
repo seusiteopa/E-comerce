@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const isPlatformAddress = isPlatformRootHost(host) || cleanHost(host) === "localhost";
 
   const staticRoutes = isPlatformAddress
-    ? ["", "/servicos", "/servicos/loja-virtual", "/servicos/site", "/servicos/imagens-videos", "/sobre", "/faq", "/contato", "/termos", "/privacidade", "/politicas/trocas-e-devolucao"]
+    ? ["", "/servicos", "/servicos/loja-virtual", "/servicos/site", "/servicos/imagens-videos", "/servicos/redes-sociais", "/servicos/gestao-anuncios", "/servicos/robo", "/servicos/curso", "/sobre", "/faq", "/contato", "/termos", "/privacidade", "/politicas/trocas-e-devolucao"]
     : ["", "/produtos", "/sobre", "/faq", "/contato"];
   const staticEntries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
     url: `${origin}${route}`,

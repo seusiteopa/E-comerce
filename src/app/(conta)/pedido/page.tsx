@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Globe, ImageIcon, Store } from "lucide-react";
+import { Bot, Globe, GraduationCap, ImageIcon, Megaphone, Share2, Store } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { PROJECT_KINDS, type ProjectKind } from "@/lib/projetos/formularios";
 
@@ -11,6 +11,10 @@ const OPCOES = [
   { href: "/servicos/loja-virtual", titulo: "Loja virtual", texto: "Loja completa com catálogo, Pix e painel de gestão. R$ 89,90/mês, 1º mês R$ 8,99 (90% OFF).", icon: Store },
   { href: "/servicos/site", titulo: "Site personalizado", texto: "Site sob medida com as páginas, o visual e os textos da sua empresa. R$ 29,90/mês, 1º mês R$ 2,99 (90% OFF).", icon: Globe },
   { href: "/servicos/imagens-videos", titulo: "Imagens e vídeos", texto: "Pacote fechado conforme o briefing, sem mensalidade, para redes sociais, anúncios e campanhas.", icon: ImageIcon },
+  { href: "/servicos/redes-sociais", titulo: "Redes sociais", texto: "30 Stories, 16 posts e 12 Reels/mês (também como Shorts), em lote e agendados. R$ 49,90/mês, 1º mês R$ 4,99 (90% OFF).", icon: Share2 },
+  { href: "/servicos/gestao-anuncios", titulo: "Gestão de anúncios", texto: "Google, Facebook e Instagram gerenciados pela Vecorion: 20% do investimento em mídia, 90% OFF na taxa do 1º mês.", icon: Megaphone },
+  { href: "/servicos/robo", titulo: "Robô Instagram + WhatsApp", texto: "Comentário dispara direct e o WhatsApp responde sozinho, com anti-spam. Valor a definir — briefing sem cobrança.", icon: Bot },
+  { href: "/servicos/curso", titulo: "Curso online", texto: "Aulas e módulos dentro do sistema, vendidos pela sua loja. Valor a definir — briefing sem cobrança.", icon: GraduationCap },
 ];
 
 export default async function PedidoPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {

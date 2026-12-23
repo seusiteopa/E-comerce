@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/crypto";
-import { buildTicketLines, toThermerJson } from "@/lib/print/ticket";
+import { buildTicketLines, toThermerJson, type ViaImpressao } from "@/lib/print/ticket";
 
 /**
  * O app de impressão (Thermer) busca o cupom aqui. Ele não tem login, então o acesso é por um
@@ -17,7 +17,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const lines = await buildTicketLines(orderId, storeId);
+  const viaParam = request.nextUrl.searchParams.get("via");
+  const via: ViaImpressao = viaParam === "cozinha" || viaParam === "motoboy" ? viaParam : "ambas";
+  const lines = await buildTicketLines(orderId, storeId, undefined, via);
   if (!lines) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json(toThermerJson(lines), { headers: { "Cache-Control": "no-store" } });
 }

@@ -16,7 +16,10 @@ const ETAPA: Record<string, string> = {
   encerrado: "Encerrado",
 };
 
-const VOLTA: Record<ProjectKind, string> = { loja: "/conta/lojas", site: "/conta/sites", imagens: "/conta/imagens", videos: "/conta/videos" };
+const VOLTA: Record<ProjectKind, string> = {
+  loja: "/conta/lojas", site: "/conta/sites", imagens: "/conta/imagens", videos: "/conta/videos",
+  "redes-sociais": "/conta/redes-sociais", "gestao-anuncios": "/conta/anuncios", robo: "/conta/robo", curso: "/conta/cursos",
+};
 
 export default async function ProjetoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string; novo?: string; versao?: string }> }) {
   const { id } = await params;
@@ -65,6 +68,13 @@ export default async function ProjetoPage({ params, searchParams }: { params: Pr
 
       {editing ? (
         <div>
+          {(kind === "redes-sociais" || kind === "gestao-anuncios") && (
+            <p className="mb-4 rounded-xl bg-paper p-4 text-sm text-ink-soft">
+              <strong className="text-ink">Briefing mensal:</strong> atualize os temas
+              {kind === "gestao-anuncios" ? " e o investimento do mês" : " do mês"} e salve — vira uma nova
+              versão e a Vecorion trabalha com ela.
+            </p>
+          )}
           <p className="mb-4 text-sm text-ink-soft">Ao salvar, é criada uma nova versão. {project.production_version ? "O que já está em produção continua usando a versão em que começou." : ""}</p>
           <ProjectBriefForm kind={kind} mode="edit" projectId={project.id} initial={data} />
           <Link href={`/conta/projetos/${id}`} className="mt-4 inline-block text-sm font-semibold text-ink-soft hover:underline">Cancelar</Link>

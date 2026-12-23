@@ -6,6 +6,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import PagamentoServico from "@/components/conta/PagamentoServico";
 import { PROJECT_LABEL, type ProjectKind } from "@/lib/projetos/formularios";
 import { mensalCentsDe, valorParaComecar } from "@/lib/billing/contratacao";
+import { mensalOptsDoProjeto } from "@/lib/billing/precos-servicos";
 
 export const metadata: Metadata = { title: "Pagamento da contratação", robots: { index: false, follow: false } };
 
@@ -14,6 +15,10 @@ const VOLTA: Record<ProjectKind, string> = {
   site: "/conta/sites",
   imagens: "/conta/imagens",
   videos: "/conta/videos",
+  "redes-sociais": "/conta/redes-sociais",
+  "gestao-anuncios": "/conta/anuncios",
+  robo: "/conta/robo",
+  curso: "/conta/cursos",
 };
 
 export default async function PagamentoProjetoPage({
@@ -35,7 +40,9 @@ export default async function PagamentoProjetoPage({
     .maybeSingle();
   if (!project || project.user_id !== profile.id) notFound();
   const kind = project.kind as ProjectKind;
-  const valor = valorParaComecar(kind, project.package_amount_cents);
+  const opts = await mensalOptsDoProjeto(kind, id);
+  const mensal = mensalCentsDe(kind, opts);
+  const valor = valorParaComecar(kind, project.package_amount_cents, opts);
 
   const { data: paid } = valor
     ? await service
@@ -52,7 +59,7 @@ export default async function PagamentoProjetoPage({
       <div>
         <Link href={VOLTA[kind]} className="text-sm font-semibold text-navy hover:underline">← {PROJECT_LABEL[kind]}</Link>
         <h2 className="mt-3 text-2xl font-semibold text-ink">
-          {valor && mensalCentsDe(kind) !== null ? "Pague o 1º mês com 90% OFF" : "Pagamento do pacote"}
+          {valor && mensal !== null ? "Pague o 1º mês com 90% OFF" : mensal === null && (kind === "robo" || kind === "curso") ? "Valor a definir" : "Pagamento do pacote"}
         </h2>
         <p className="mt-1 text-sm text-ink-soft">
           {project.title} · {PROJECT_LABEL[kind]}
@@ -63,7 +70,7 @@ export default async function PagamentoProjetoPage({
         projectId={project.id}
         kind={kind}
         amountCents={valor?.amountCents ?? null}
-        mensalCents={mensalCentsDe(kind)}
+        mensalCents={mensal}
         jaPago={Boolean(paid)}
         voltaHref={VOLTA[kind]}
       />

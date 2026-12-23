@@ -32,6 +32,23 @@ const FILE_GROUPS: Record<ProjectKind, { tag: Tag; label: string; help: string }
     { tag: "referencia", label: "Imagens e vídeos de referência", help: "Exemplos do estilo que você quer." },
     { tag: "material", label: "Materiais para o vídeo", help: "Fotos e vídeos que devem aparecer." },
   ],
+  "redes-sociais": [
+    { tag: "logotipo", label: "Logotipo e identidade", help: "Logo, cores e materiais da marca." },
+    { tag: "referencia", label: "Referências de conteúdo", help: "Posts e perfis que você gosta." },
+    { tag: "material", label: "Fotos e vídeos da empresa", help: "Material real para usar nos posts e Reels." },
+  ],
+  "gestao-anuncios": [
+    { tag: "logotipo", label: "Logotipo e identidade", help: "Logo e materiais da marca." },
+    { tag: "referencia", label: "Referências de anúncios", help: "Anúncios que você gosta ou já rodou." },
+    { tag: "material", label: "Fotos dos produtos/serviços", help: "Material para os criativos dos anúncios." },
+  ],
+  robo: [
+    { tag: "referencia", label: "Exemplos de mensagens", help: "Prints ou textos de atendimento que você já usa." },
+  ],
+  curso: [
+    { tag: "logotipo", label: "Capa e identidade do curso", help: "Logo, capa ou materiais da marca." },
+    { tag: "material", label: "Material das aulas", help: "Roteiros, PDFs e materiais que já tiver." },
+  ],
 };
 
 function Field({ f, value, onChange }: { f: FieldDef; value: string | string[]; onChange: (v: string | string[]) => void }) {

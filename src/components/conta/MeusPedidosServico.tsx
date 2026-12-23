@@ -7,14 +7,22 @@ import ReferenceUploader from "@/components/conta/ReferenceUploader";
 import DecisaoEntrega from "@/components/conta/DecisaoEntrega";
 import { formatarReais, primeiroMesCents } from "@/data/servicos";
 import {
+  ACESSO_PROVEDOR_LABEL,
+  ACESSO_STATUS_LABEL,
   ASSINATURA_STATUS_LABEL,
+  CALENDARIO_STATUS_LABEL,
+  CALENDARIO_TIPO_LABEL,
   ETAPAS_PEDIDO,
   PIX_AUTOMATICO_LABEL,
+  ROBO_ESTADO_LABEL,
   etapaIndice,
   etapaLabel,
+  investimentoDoBriefing,
   mensalCentsDe,
   valorParaComecar,
+  type MensalOpts,
 } from "@/lib/billing/contratacao";
+import { getPrecosConfigurados } from "@/lib/billing/precos-servicos";
 
 type FileRow = { id: string; brief_id: string; kind: string; url: string; media_type: string; name: string | null };
 type ProjectRow = {
@@ -28,13 +36,24 @@ type ProjectRow = {
   delivery_og_image_url: string | null;
   delivery_note: string | null;
   client_decision: string | null;
+  robot_state?: string | null;
+  robot_interval_minutes?: number | null;
+  robot_tested_at?: string | null;
+  robot_test_note?: string | null;
 };
+
+type CalendarRow = { id: string; project_id: string; scheduled_for: string; item_type: string; channel: string | null; title: string; status: string };
+type AccessRow = { id: string; project_id: string; provider: string; account_label: string; access_role: string | null; status: string };
 
 const TITLE: Record<BriefKind, { plural: string; novo: string; novoHref: string; vazio: string }> = {
   loja: { plural: "Minha loja virtual", novo: "Contratar loja virtual", novoHref: "/servicos/loja-virtual", vazio: "Você ainda não contratou uma loja virtual." },
   site: { plural: "Meus sites", novo: "Pedir um site", novoHref: "/servicos/site", vazio: "Você ainda não pediu nenhum site." },
   imagens: { plural: "Minhas imagens", novo: "Pedir imagens ou banners", novoHref: "/servicos/imagens-videos", vazio: "Você ainda não pediu imagens." },
   videos: { plural: "Meus vídeos", novo: "Pedir um vídeo", novoHref: "/servicos/imagens-videos", vazio: "Você ainda não pediu nenhum vídeo." },
+  "redes-sociais": { plural: "Minhas redes sociais", novo: "Contratar redes sociais", novoHref: "/servicos/redes-sociais", vazio: "Você ainda não contratou o pacote de redes sociais (30 Stories, 16 posts e 12 Reels/mês)." },
+  "gestao-anuncios": { plural: "Gestão de anúncios", novo: "Contratar gestão de anúncios", novoHref: "/servicos/gestao-anuncios", vazio: "Você ainda não contratou a gestão de anúncios (20% do investimento em mídia)." },
+  robo: { plural: "Meu robô Instagram + WhatsApp", novo: "Pedir meu robô", novoHref: "/servicos/robo", vazio: "Você ainda não pediu o robô Instagram + WhatsApp." },
+  curso: { plural: "Meus cursos", novo: "Criar meu curso", novoHref: "/servicos/curso", vazio: "Você ainda não pediu a criação de um curso." },
 };
 
 function FileThumb({ f }: { f: FileRow }) {
@@ -98,7 +117,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
   if (ids.length) {
     const query = await service
       .from("service_projects")
-      .select("id, legacy_brief_id, status, current_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision")
+      .select("id, legacy_brief_id, status, current_version, package_amount_cents, quote_note, delivery_url, delivery_og_image_url, delivery_note, client_decision, robot_state, robot_interval_minutes, robot_tested_at, robot_test_note")
       .in("legacy_brief_id", ids);
     if (query.error) {
       // Migration 038 pendente: card continua com as colunas antigas.
@@ -130,10 +149,44 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
       ])
     : [{ data: [] }, { data: [] }];
 
+  // Etapa 3: calendário (redes), acessos autorizados e estado do robô.
+  // Tolerante à migration 039 pendente: sem as tabelas, o card segue igual.
+  let calendar: CalendarRow[] = [];
+  let accesses: AccessRow[] = [];
+  if (projectIds.length) {
+    const [cal, acc] = await Promise.all([
+      service.from("service_calendar_items").select("id, project_id, scheduled_for, item_type, channel, title, status").in("project_id", projectIds).order("scheduled_for"),
+      service.from("service_access_records").select("id, project_id, provider, account_label, access_role, status").in("project_id", projectIds).order("created_at"),
+    ]);
+    if (!cal.error) calendar = (cal.data ?? []) as CalendarRow[];
+    if (!acc.error) accesses = (acc.data ?? []) as AccessRow[];
+  }
+  // Mensal resolvido: gestão = 20% do investimento do briefing atual;
+  // robô/curso = preço configurado no painel (vazio = valor a definir).
+  const precosConfigurados = kind === "robo" || kind === "curso" ? await getPrecosConfigurados() : null;
+  const investimentoPorProjeto = new Map<string, number | null>();
+  if (kind === "gestao-anuncios" && projectIds.length) {
+    const { data: versions } = await service
+      .from("briefing_versions")
+      .select("project_id, version, data")
+      .in("project_id", projectIds)
+      .order("version", { ascending: false });
+    for (const v of versions ?? []) {
+      if (!investimentoPorProjeto.has(v.project_id)) {
+        investimentoPorProjeto.set(v.project_id, investimentoDoBriefing(v.data as Record<string, unknown>));
+      }
+    }
+  }
+  const optsDe = (projectId: string | undefined): MensalOpts => {
+    if (kind === "gestao-anuncios") return { investimentoCents: projectId ? investimentoPorProjeto.get(projectId) ?? null : null };
+    if (kind === "robo" || kind === "curso") return { configuradoCents: precosConfigurados?.[kind] ?? null };
+    return {};
+  };
+
   const projectOf = (briefId: string) => projects.find((p) => p.legacy_brief_id === briefId);
   const byBrief = (id: string, k: string) => ((files ?? []) as FileRow[]).filter((f) => f.brief_id === id && f.kind === k);
   const t = TITLE[kind];
-  const mensal = mensalCentsDe(kind);
+  const mensal = mensalCentsDe(kind, optsDe(undefined));
 
   return (
     <div className="flex flex-col gap-5">
@@ -161,7 +214,8 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
         const released = Boolean(b.released_at) || status === "aprovacao" || status === "publicado";
         const subscription = (subscriptions ?? []).find((s) => s.project_id === project?.id);
         const projectPayments = (payments ?? []).filter((p) => p.project_id === project?.id);
-        const valor = project ? valorParaComecar(kind, project.package_amount_cents) : null;
+        const mensalProjeto = mensalCentsDe(kind, optsDe(project?.id)) ?? subscription?.monthly_amount_cents ?? null;
+        const valor = project ? valorParaComecar(kind, project.package_amount_cents, optsDe(project.id)) : null;
         const pago = valor ? projectPayments.some((p) => p.kind === valor.tipo && p.status === "pago") : false;
         const pacote = kind === "imagens" || kind === "videos";
 
@@ -186,7 +240,7 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
                   {valor.tipo === "primeiro_mes" ? (
                     <>
                       <strong className="text-ciano">1º mês {formatarReais(valor.amountCents)} (90% OFF)</strong>
-                      {mensal !== null && <> · depois {formatarReais(mensal)}/mês no Pix Automático</>}
+                      {mensalProjeto !== null && <> · depois {formatarReais(mensalProjeto)}/mês no Pix Automático</>}
                     </>
                   ) : (
                     <>
@@ -209,6 +263,18 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
                 pagar no Pix antes da produção.
               </p>
             )}
+            {project && (kind === "robo" || kind === "curso") && !valor && (
+              <p className="rounded-2xl border border-ciano/40 bg-navy-deep p-4 text-sm text-white">
+                <strong className="text-ciano">Valor a definir</strong> — seu briefing já está registrado e nada é
+                cobrado por enquanto. Quando a Vecorion definir o valor, ele aparece aqui com 90% OFF no primeiro mês.
+              </p>
+            )}
+            {project && kind === "gestao-anuncios" && mensalProjeto !== null && (
+              <p className="text-xs leading-relaxed text-ink-soft">
+                Taxa de gestão: {formatarReais(mensalProjeto)}/mês (20% do investimento informado no briefing).
+                O investimento em mídia é separado e pago por você, na sua conta de anúncio.
+              </p>
+            )}
             {subscription && (
               <p className="text-xs leading-relaxed text-ink-soft">
                 Assinatura: {ASSINATURA_STATUS_LABEL[subscription.status] ?? subscription.status}
@@ -222,9 +288,87 @@ export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) 
 
             <p className="line-clamp-4 whitespace-pre-line text-sm text-ink">{b.description}</p>
             {project && (
-              <Link href={`/conta/projetos/${project.id}`} className="self-start text-sm font-semibold text-navy hover:underline">
-                Ver briefing e versões (versão {project.current_version})
-              </Link>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <Link href={`/conta/projetos/${project.id}`} className="font-semibold text-navy hover:underline">
+                  Ver briefing e versões (versão {project.current_version})
+                </Link>
+                {(kind === "redes-sociais" || kind === "gestao-anuncios") && (
+                  <Link href={`/conta/projetos/${project.id}?editar=1`} className="font-semibold text-navy hover:underline">
+                    Enviar briefing mensal de temas
+                  </Link>
+                )}
+              </p>
+            )}
+
+            {/* Calendário de publicação (redes sociais) */}
+            {kind === "redes-sociais" && project && (
+              <div className="rounded-2xl bg-paper p-4">
+                <p className="text-sm font-semibold text-ink">Calendário do que será publicado</p>
+                {calendar.filter((c) => c.project_id === project.id).length === 0 ? (
+                  <p className="mt-1 text-sm text-ink-soft">
+                    O calendário do mês (30 Stories, 16 posts e 12 Reels/Shorts) aparece aqui depois da análise do
+                    briefing mensal.
+                  </p>
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-1.5 text-sm text-ink">
+                    {calendar.filter((c) => c.project_id === project.id).map((c) => (
+                      <li key={c.id} className="flex flex-wrap items-center gap-x-2">
+                        <span className="font-medium">{new Date(`${c.scheduled_for}T12:00:00Z`).toLocaleDateString("pt-BR")}</span>
+                        <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{CALENDARIO_TIPO_LABEL[c.item_type] ?? c.item_type}</span>
+                        <span>{c.title}{c.channel ? ` · ${c.channel}` : ""}</span>
+                        <span className="text-xs text-ink-soft">{CALENDARIO_STATUS_LABEL[c.status] ?? c.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {/* Acessos autorizados (sem senha) */}
+            {(kind === "redes-sociais" || kind === "gestao-anuncios" || kind === "robo") && project && (
+              <div className="rounded-2xl bg-paper p-4">
+                <p className="text-sm font-semibold text-ink">Acessos autorizados</p>
+                {accesses.filter((a) => a.project_id === project.id).length === 0 ? (
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Nenhum acesso registrado ainda. A Vecorion trabalha com acesso de gerente/editor/gestor
+                    autorizado por você nas ferramentas oficiais — sua senha nunca é pedida nem guardada.
+                  </p>
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-1.5 text-sm text-ink">
+                    {accesses.filter((a) => a.project_id === project.id).map((a) => (
+                      <li key={a.id}>
+                        {ACESSO_PROVEDOR_LABEL[a.provider] ?? a.provider} · {a.account_label}
+                        {a.access_role ? ` · ${a.access_role}` : ""} ·{" "}
+                        <span className="font-medium">{ACESSO_STATUS_LABEL[a.status] ?? a.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {/* Estado honesto do robô */}
+            {kind === "robo" && project && (
+              <div className="rounded-2xl bg-paper p-4 text-sm text-ink">
+                <p>
+                  Estado do robô:{" "}
+                  <strong>{ROBO_ESTADO_LABEL[project.robot_state ?? "nao_configurado"] ?? project.robot_state}</strong>
+                  {project.robot_interval_minutes
+                    ? ` · intervalo mínimo por pessoa: ${project.robot_interval_minutes} min (anti-spam)`
+                    : ""}
+                </p>
+                {project.robot_state === "testado" && project.robot_tested_at ? (
+                  <p className="mt-1 text-ink-soft">
+                    Teste real registrado em{" "}
+                    {new Date(project.robot_tested_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                    {project.robot_test_note ? ` — ${project.robot_test_note}` : ""}.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-ink-soft">
+                    O robô só é considerado funcionando depois de conectado e de um teste real registrado aqui.
+                  </p>
+                )}
+              </div>
             )}
 
             {/* Entrega dentro do card */}

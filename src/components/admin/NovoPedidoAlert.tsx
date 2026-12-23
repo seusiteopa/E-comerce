@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { listPaidOrderIdsAction } from "@/actions/admin/pedidos-novos";
+import { autoPrintOrder } from "@/lib/print/auto";
 
 const STORAGE_KEY = "vecorion-som-pedidos";
 const CHECK_EVERY_MS = 15000;
@@ -24,6 +25,7 @@ export default function NovoPedidoAlert({ knownPaidIds }: { knownPaidIds: string
   const router = useRouter();
   const [soundOn, setSoundOn] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [pendingPrint, setPendingPrint] = useState<string[]>([]);
   const seen = useRef(new Set(knownPaidIds));
   const soundRef = useRef(false);
 
@@ -42,6 +44,17 @@ export default function NovoPedidoAlert({ knownPaidIds }: { knownPaidIds: string
       fresh.forEach((id) => seen.current.add(id));
       if (soundRef.current) playChime();
       setBanner(fresh.length === 1 ? "Novo pedido pago!" : `${fresh.length} novos pedidos pagos!`);
+      // Impressão automática: COZINHA + MOTOBOY na hora, se estiver ligada.
+      for (const id of fresh) {
+        const resultado = await autoPrintOrder(id);
+        if (!active) return;
+        if (resultado === "impresso-bluetooth" || resultado === "impresso-navegador") {
+          setBanner("Novo pedido pago — vias COZINHA e MOTOBOY impressas.");
+        } else if (resultado === "bloqueado" || resultado === "erro") {
+          setPendingPrint((prev) => [...prev, id]);
+          setBanner("Novo pedido pago — toque em “Imprimir agora” para sair as vias COZINHA e MOTOBOY.");
+        }
+      }
       router.refresh();
     }
     const id = window.setInterval(check, CHECK_EVERY_MS);
@@ -60,6 +73,29 @@ export default function NovoPedidoAlert({ knownPaidIds }: { knownPaidIds: string
           <p className="text-sm text-ink-soft">Os pedidos pagos avisam aqui com som.</p>
         )}
       </div>
+      {pendingPrint.length > 0 && (
+        <button
+          type="button"
+          className="shrink-0 rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+          onClick={async () => {
+            const ids = pendingPrint;
+            setPendingPrint([]);
+            for (const id of ids) {
+              const { markAutoPrinted } = await import("@/lib/print/client");
+              // Toque do usuário libera a janela do navegador; limpa a marca para imprimir.
+              const resultado = await autoPrintOrder(id);
+              if (resultado === "bloqueado" || resultado === "erro") {
+                setPendingPrint((prev) => [...prev, id]);
+              } else {
+                markAutoPrinted(id);
+                setBanner("Vias COZINHA e MOTOBOY impressas.");
+              }
+            }
+          }}
+        >
+          Imprimir agora ({pendingPrint.length})
+        </button>
+      )}
       <button
         type="button"
         onClick={() => {

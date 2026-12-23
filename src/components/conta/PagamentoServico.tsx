@@ -73,11 +73,25 @@ export default function PagamentoServico({ projectId, kind, amountCents, mensalC
   if (amountCents === null) {
     return (
       <div className="rounded-2xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold text-ink">Briefing recebido — fechando o valor do pacote</h2>
+        <h2 className="text-lg font-semibold text-ink">
+          {kind === "robo" || kind === "curso"
+            ? "Briefing recebido — valor a definir"
+            : "Briefing recebido — fechando o valor do pacote"}
+        </h2>
         <p className="mt-2 text-sm text-ink-soft">
-          {kind === "videos" ? "Vídeos" : "Imagens"} são pacote fechado conforme o briefing, sem mensalidade.
-          A Vecorion confere o pedido e o valor aparece aqui e no card do pedido para você aprovar e pagar no Pix
-          antes da produção. Nada é cobrado sem você aprovar.
+          {kind === "robo" || kind === "curso" ? (
+            <>
+              O valor mensal deste serviço ainda está a definir na Vecorion. Seu briefing já está registrado,
+              nada é cobrado por enquanto e, quando o valor for definido, ele aparece aqui e no card do pedido
+              com 90% OFF no primeiro mês.
+            </>
+          ) : (
+            <>
+              {kind === "videos" ? "Vídeos" : "Imagens"} são pacote fechado conforme o briefing, sem mensalidade.
+              A Vecorion confere o pedido e o valor aparece aqui e no card do pedido para você aprovar e pagar no
+              Pix antes da produção. Nada é cobrado sem você aprovar.
+            </>
+          )}
         </p>
         <Link href={voltaHref} className="mt-4 inline-block rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
           Ver o card do meu pedido
@@ -94,6 +108,8 @@ export default function PagamentoServico({ projectId, kind, amountCents, mensalC
         {assinatura && (
           <p className="mt-1 text-sm text-ink-soft">
             Depois, {formatarReais(mensalCents)}/mês a partir do 2º mês, no Pix Automático.
+            {kind === "gestao-anuncios" &&
+              " Esse valor é a taxa de gestão (20% do investimento informado); a mídia é separada e paga por você na sua conta de anúncio."}
           </p>
         )}
       </div>

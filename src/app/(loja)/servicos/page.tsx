@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
-import { fluxoContratacao, servicos } from "@/data/servicos";
+import { fluxoContratacao, precoCard, servicos } from "@/data/servicos";
+import { getPrecosConfigurados } from "@/lib/billing/precos-servicos";
 import { getCurrentStore } from "@/lib/store/current";
 
 export const metadata: Metadata = {
@@ -11,9 +12,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/servicos" },
 };
 
-/** Índice de serviços: loja, site e imagens/vídeos já têm página de vendas própria (Etapa 2). */
+/** Índice de serviços: todos têm página de vendas própria (Etapas 2 e 3). */
 export default async function ServicosPage() {
   const store = await getCurrentStore();
+  const precosConfigurados = await getPrecosConfigurados();
   const lojaHref = store.is_platform_owned ? `/lojas/${store.slug}` : "/produtos";
 
   return (
@@ -55,8 +57,10 @@ export default async function ServicosPage() {
               >
                 <h2 className="text-lg font-semibold text-ink">{servico.nome}</h2>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">{servico.resumo}</p>
-                <p className="mt-4 text-base font-semibold text-ink">{servico.preco}</p>
-                {servico.primeiroMes && <p className="text-sm font-semibold text-navy">{servico.primeiroMes}</p>}
+                <p className="mt-4 text-base font-semibold text-ink">{precoCard(servico, precosConfigurados).preco}</p>
+                {precoCard(servico, precosConfigurados).primeiroMes && (
+                  <p className="text-sm font-semibold text-navy">{precoCard(servico, precosConfigurados).primeiroMes}</p>
+                )}
                 <Link
                   href={servico.href}
                   className="mt-4 inline-flex items-center justify-center rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"

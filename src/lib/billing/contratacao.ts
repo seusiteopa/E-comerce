@@ -1,4 +1,4 @@
-import { PRECO_LOJA_CENTS, PRECO_SITE_CENTS, primeiroMesCents } from "@/data/servicos";
+import { GESTAO_PERCENTUAL, PRECO_LOJA_CENTS, PRECO_REDES_CENTS, PRECO_SITE_CENTS, primeiroMesCents } from "@/data/servicos";
 
 /**
  * Regras puras da contratação de serviços (Etapa 2 — 23/12/2026):
@@ -6,19 +6,67 @@ import { PRECO_LOJA_CENTS, PRECO_SITE_CENTS, primeiroMesCents } from "@/data/ser
  * da autorização do Pix Automático.
  */
 
-export type ServicoKind = "loja" | "site" | "imagens" | "videos";
+export type ServicoKind =
+  | "loja" | "site" | "imagens" | "videos"
+  | "redes-sociais" | "gestao-anuncios" | "robo" | "curso";
 
-/** Assinatura mensal (loja/site) ou pacote fechado (imagens/vídeos). */
+/** Assinatura mensal ou pacote fechado (imagens/vídeos). Robô/curso só cobram com preço configurado no painel. */
 export function ehAssinatura(kind: string): boolean {
-  return kind === "loja" || kind === "site";
+  return ["loja", "site", "redes-sociais", "gestao-anuncios", "robo", "curso"].includes(kind);
 }
 
-/** Valor mensal normal definido; null para pacote conforme briefing. */
-export function mensalCentsDe(kind: string): number | null {
+/** Converte texto de valor em reais ("600", "1.500,00", "R$ 97") para centavos; null se inválido. */
+export function parseValorReais(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const clean = raw.replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const valor = Number(clean);
+  if (!Number.isFinite(valor) || valor <= 0) return null;
+  return Math.round(valor * 100);
+}
+
+/** Taxa de gestão de anúncios: 20% do investimento mensal em mídia. */
+export function taxaGestaoCents(investimentoCents: number): number {
+  return Math.round(investimentoCents * GESTAO_PERCENTUAL);
+}
+
+/** Investimento mensal informado no briefing de gestão de anúncios. */
+export function investimentoDoBriefing(data: Record<string, unknown> | null | undefined): number | null {
+  return parseValorReais(typeof data?.investimento_mensal === "string" ? data.investimento_mensal : null);
+}
+
+export interface MensalOpts {
+  /** Investimento mensal em mídia (gestão de anúncios), em centavos. */
+  investimentoCents?: number | null;
+  /** Preço configurado no painel (robô/curso), em centavos; vazio = não cobra. */
+  configuradoCents?: number | null;
+}
+
+/**
+ * Valor mensal normal da assinatura; null quando ainda não há o que cobrar
+ * (pacote conforme briefing, gestão sem investimento, robô/curso sem preço
+ * configurado — "valor a definir", nunca inventar).
+ */
+export function mensalCentsDe(kind: string, opts: MensalOpts = {}): number | null {
   if (kind === "loja") return PRECO_LOJA_CENTS;
   if (kind === "site") return PRECO_SITE_CENTS;
+  if (kind === "redes-sociais") return PRECO_REDES_CENTS;
+  if (kind === "gestao-anuncios") {
+    return opts.investimentoCents && opts.investimentoCents > 0 ? taxaGestaoCents(opts.investimentoCents) : null;
+  }
+  if (kind === "robo" || kind === "curso") {
+    return opts.configuradoCents && opts.configuradoCents > 0 ? opts.configuradoCents : null;
+  }
   return null;
 }
+
+const DESCRICAO_PRIMEIRO_MES: Record<string, string> = {
+  loja: "Loja virtual Vecorion — 1º mês (90% OFF)",
+  site: "Site personalizado Vecorion — 1º mês (90% OFF)",
+  "redes-sociais": "Redes sociais Vecorion — 1º mês (90% OFF)",
+  "gestao-anuncios": "Gestão de anúncios Vecorion — taxa do 1º mês (90% OFF)",
+  robo: "Robô Instagram + WhatsApp Vecorion — 1º mês (90% OFF)",
+  curso: "Curso online Vecorion — 1º mês (90% OFF)",
+};
 
 export interface ValorContratacao {
   tipo: "primeiro_mes" | "pacote";
@@ -32,15 +80,22 @@ export interface ValorContratacao {
  * - imagens/vídeos: valor do pacote fechado no orçamento (admin define);
  *   sem orçamento, retorna null (nada é cobrado).
  */
-export function valorParaComecar(kind: string, packageAmountCents: number | null | undefined): ValorContratacao | null {
-  const mensal = mensalCentsDe(kind);
+export function valorParaComecar(
+  kind: string,
+  packageAmountCents: number | null | undefined,
+  opts: MensalOpts = {}
+): ValorContratacao | null {
+  const mensal = mensalCentsDe(kind, opts);
   if (mensal !== null) {
     return {
       tipo: "primeiro_mes",
       amountCents: primeiroMesCents(mensal),
-      descricao: kind === "loja" ? "Loja virtual Vecorion — 1º mês (90% OFF)" : "Site personalizado Vecorion — 1º mês (90% OFF)",
+      descricao: DESCRICAO_PRIMEIRO_MES[kind] ?? "Serviço Vecorion — 1º mês (90% OFF)",
     };
   }
+  // Assinatura sem valor resolvido (gestão sem investimento; robô/curso com
+  // preço ainda a definir): nada é cobrado.
+  if (ehAssinatura(kind)) return null;
   if (packageAmountCents && packageAmountCents > 0) {
     return {
       tipo: "pacote",
@@ -113,3 +168,43 @@ export function fimDoPeriodo(pagoEmIso: string): string {
   const dia = Math.min(d.getUTCDate(), ultimoDia);
   return new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), dia)).toISOString().slice(0, 10);
 }
+
+/**
+ * Estados honestos do robô: configurado ≠ conectado ≠ testado. Nunca
+ * mostrar "ativo" sem teste real registrado (estado "testado" + registro).
+ */
+export const ROBO_ESTADO_LABEL: Record<string, string> = {
+  nao_configurado: "Ainda não configurado",
+  configurado: "Configurado (aguardando conexão das contas)",
+  conectado: "Conectado (aguardando teste real)",
+  testado: "Testado e funcionando",
+};
+
+export const ACESSO_PROVEDOR_LABEL: Record<string, string> = {
+  meta_business: "Meta Business Suite (Instagram/Facebook)",
+  youtube: "YouTube Studio",
+  google_maps: "Google/Maps",
+  google_ads: "Google Ads",
+  meta_ads: "Meta Ads (Facebook/Instagram)",
+  instagram: "Instagram",
+  whatsapp: "WhatsApp",
+};
+
+export const ACESSO_STATUS_LABEL: Record<string, string> = {
+  pendente: "Aguardando autorização",
+  autorizado: "Autorizado pelo dono",
+  revogado: "Acesso revogado",
+};
+
+export const CALENDARIO_STATUS_LABEL: Record<string, string> = {
+  planejado: "Planejado",
+  agendado: "Agendado",
+  publicado: "Publicado",
+};
+
+export const CALENDARIO_TIPO_LABEL: Record<string, string> = {
+  story: "Story",
+  post: "Post",
+  reel: "Reel/Shorts",
+  outro: "Outro",
+};

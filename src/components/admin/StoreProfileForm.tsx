@@ -4,6 +4,7 @@ import type { ActionResult } from "@/lib/action-result";
 
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/Button";
+import PrinterControls from "@/components/admin/PrinterControls";
 import { updateStoreProfileAction } from "@/actions/admin/loja";
 import { uploadFileToCloudinary } from "@/lib/cloudinary-client";
 
@@ -139,8 +140,16 @@ export default function StoreProfileForm({
           <option value="rawbt">RawBT</option>
         </select>
         <p className="mt-1 text-xs text-ink-soft">
-          Instale o app escolhido no celular, pareie a impressora Bluetooth nele e use o botão &quot;Imprimir&quot; nos pedidos. O app é quem conversa com a impressora, qualquer marca.
+          Três jeitos de imprimir o pedido/etiqueta, sempre nas duas vias — <strong>COZINHA</strong> (itens do
+          pedido) e <strong>MOTOBOY</strong> (endereço, pedido e dados do cliente): 1) Bluetooth direto no Chrome
+          (Android/computador), conectando abaixo; 2) pelo navegador, com layout de cupom de 58 mm (alternativa no
+          iPhone/iPad); 3) pelo app escolhido acima — instale o Thermer ou o RawBT no celular e pareie a impressora
+          Bluetooth nele. Com a impressão automática ligada e a tela de pedidos aberta, o pedido pago/confirmado
+          imprime as duas vias na hora.
         </p>
+        <div className="mt-4">
+          <PrinterControls compact />
+        </div>
       </div>
 
       {message && (
