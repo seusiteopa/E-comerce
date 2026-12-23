@@ -21,7 +21,8 @@ export type TransactionalEmailEvent =
   | "orcamento_recebido"
   | "mensalidade_atrasada"
   | "mensalidade_confirmada"
-  | "cobranca_assinatura";
+  | "cobranca_assinatura"
+  | "convite_cliente";
 
 export interface SendTransactionalEmailInput {
   event: TransactionalEmailEvent;
@@ -41,6 +42,7 @@ const subjectByEvent: Record<TransactionalEmailEvent, string> = {
   mensalidade_atrasada: "Não conseguimos cobrar a mensalidade da sua loja — Vecorion",
   mensalidade_confirmada: "Mensalidade da sua loja confirmada — Vecorion",
   cobranca_assinatura: "Sua assinatura Vecorion",
+  convite_cliente: "Seu acesso à Vecorion está pronto — crie sua senha",
 };
 
 /**
@@ -90,6 +92,8 @@ function buildEmailHtml(event: TransactionalEmailEvent, data: Record<string, str
       return `<p>Olá!</p><p>Não conseguimos cobrar a mensalidade da loja <strong>${safe.storeName}</strong> no meio de pagamento autorizado. Sua loja continua funcionando normalmente, mas pedimos que verifique o cartão ou a conta autorizada no Mercado Pago para regularizar.</p>`;
     case "mensalidade_confirmada":
       return `<p>Olá!</p><p>A mensalidade da loja <strong>${safe.storeName}</strong> foi cobrada com sucesso. Obrigado por usar a Vecorion.</p>`;
+    case "convite_cliente":
+      return `<p>Olá, ${safe.customerName}!</p><p>A Vecorion preparou seu acesso ao sistema, com seu site/loja já cadastrado. Toque no link para criar a sua própria senha e entrar:</p><p><a href="${safe.link}">Criar minha senha e entrar</a></p><p>O link vale por ${safe.validadeDias} dias. Ninguém da Vecorion sabe a sua senha.</p>`;
     case "cobranca_assinatura":
       // Texto da régua de cobrança, configurado pelo dono no painel (já escapado acima).
       return `<p>${String(safe.body ?? "").replace(/\n/g, "<br />")}</p>`;

@@ -4,6 +4,7 @@ import Container from "@/components/ui/Container";
 import PartnerSetupForm from "@/components/parceiro/PartnerSetupForm";
 import ExtratoComissao, { type ExtratoLancamento } from "@/components/parceiro/ExtratoComissao";
 import { AcessoAgenciaForm, CalendarioAgenciaForm } from "@/components/parceiro/CarteiraServicoForms";
+import ConvidarClienteForm from "@/components/ConvidarClienteForm";
 import { getActivePartner } from "@/lib/partners/access";
 import {
   getPercentualComissaoAgencia,
@@ -215,6 +216,7 @@ export default async function ParceiroPage() {
             </a>
           ))}
         </nav>
+        <div className="mt-10"><ConvidarClienteForm /></div>
         <h2 id="carteira" className="mt-10 scroll-mt-6 text-xl font-semibold text-ink">Carteira de clientes</h2>
         {clientes.length === 0 ? (
           <p className="mt-3 rounded-2xl border border-dashed border-line bg-surface p-5 text-sm leading-relaxed text-ink-soft">

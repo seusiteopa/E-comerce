@@ -29,12 +29,11 @@ export default async function ContaAgenciaPage() {
     <div className="flex flex-col gap-6">
       <div className="dark-tech animate-fade-slide rounded-3xl p-6 text-white sm:p-8">
         <p className="font-mono-label text-xs uppercase text-ciano">Agência parceira</p>
-        <h2 className="mt-2 text-2xl font-semibold">Quem ajuda no seu negócio</h2>
+        <h2 className="mt-2 text-2xl font-semibold">Permitir a agência gerenciar meus negócios</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
-          Algumas contas são atendidas por uma agência parceira da Vecorion. A conta é sua, as
-          lojas e os serviços são seus — a agência só acessa para ajudar (produtos, configuração,
-          banners, imagens, vídeos, redes sociais e anúncios) depois da sua autorização registrada
-          aqui, e você pode revogar quando quiser.
+          A conta é sua, a loja e o site são seus. Se você permitir aqui, a agência Vecorion pode
+          construir, editar e atualizar sua loja, seu site e seus negócios dentro da Vecorion.
+          Sem a sua permissão, ela não acessa nada — e você pode revogar quando quiser.
         </p>
       </div>
 

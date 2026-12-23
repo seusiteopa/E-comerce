@@ -93,3 +93,80 @@ export async function setBriefReleasedAction(briefId: string, released: boolean)
   refresh(briefId);
   return actionSuccess(undefined);
 }
+
+/**
+ * Hospedagem dentro da Vecorion (sem Git, sem deploy): sobe os arquivos do
+ * site pronto (HTML/CSS/JS/imagens) no pedido; o sistema guarda e serve em
+ * /sites/<slug>. Quem sobe: admin da plataforma ou agência AUTORIZADA pelo
+ * cliente dono do pedido. Atualizar = subir os arquivos novos (substitui).
+ */
+export async function uploadSiteFilesAction(
+  briefId: string,
+  slugInput: string,
+  files: { path: string; content: string }[],
+): Promise<ActionResult> {
+  if (!idSchema.safeParse(briefId).success) return actionError("Dados inválidos.");
+  const slug = slugInput.trim().toLowerCase();
+  const { validarArquivosSite, normalizarCaminhoSite, tipoDoArquivo } = await import("@/lib/sites/arquivos");
+  const { SITE_SLUG_RE } = await import("@/lib/sites/entrega");
+  if (slug.length < 3 || slug.length > 60 || !SITE_SLUG_RE.test(slug)) {
+    return actionError("Endereço inválido: use letras minúsculas, números e hífen (3 a 60).");
+  }
+  const invalido = validarArquivosSite(files);
+  if (invalido) return actionError(invalido);
+
+  const service = createSupabaseServiceClient();
+  const { data: brief } = await service
+    .from("service_briefs")
+    .select("id, kind, user_id")
+    .eq("id", briefId)
+    .maybeSingle();
+  if (!brief) return actionError("Pedido não encontrado.");
+  if (brief.kind !== "site") return actionError("Só pedidos de site recebem arquivos de site.");
+
+  if (!(await assertOwner())) {
+    // Agência só sobe site de cliente da carteira dela COM autorização dele.
+    const { getActivePartner } = await import("@/lib/partners/access");
+    const partner = await getActivePartner().catch(() => null);
+    if (!partner || !brief.user_id) return actionError("Acesso restrito à plataforma ou à agência autorizada pelo cliente.");
+    const { data: vinculo } = await service
+      .from("partner_clients")
+      .select("id")
+      .eq("partner_id", partner.id)
+      .eq("client_user_id", brief.user_id)
+      .eq("status", "autorizado")
+      .maybeSingle();
+    if (!vinculo) return actionError("O cliente ainda não permitiu a agência gerenciar os negócios dele.");
+  }
+
+  const { data: otherSite } = await service.from("site_deliveries").select("slug").eq("slug", slug).maybeSingle();
+  const { data: otherBrief } = await service.from("service_briefs").select("id").eq("site_slug", slug).neq("id", briefId).maybeSingle();
+  if (otherSite || otherBrief) return actionError("Este endereço já está em uso por outro site.");
+
+  const rows = files.map((f) => {
+    const path = normalizarCaminhoSite(f.path)!;
+    const tipo = tipoDoArquivo(path)!;
+    return {
+      brief_id: briefId,
+      path,
+      content_type: tipo.contentType,
+      content: f.content,
+      is_base64: tipo.base64,
+      size_bytes: tipo.base64 ? Math.floor((f.content.length * 3) / 4) : new TextEncoder().encode(f.content).length,
+      updated_at: new Date().toISOString(),
+    };
+  });
+  const { error: delError } = await service.from("site_files").delete().eq("brief_id", briefId);
+  if (delError) {
+    return actionError("Não foi possível salvar os arquivos. Se a migration 045 ainda não foi aplicada no Supabase, aplique e tente de novo.");
+  }
+  const { error } = await service.from("site_files").insert(rows);
+  if (error) return actionError("Não foi possível salvar os arquivos agora.");
+  const index = rows.find((r) => r.path === "index.html");
+  await service
+    .from("service_briefs")
+    .update({ site_slug: slug, delivery_html: index?.content ?? null })
+    .eq("id", briefId);
+  refresh(briefId);
+  return actionSuccess(undefined);
+}

@@ -22,7 +22,7 @@ async function mudarAutorizacao(autorizar: boolean): Promise<ActionResult> {
   const service = createSupabaseServiceClient();
   const { data: vinculo, error } = await service
     .from("partner_clients")
-    .select("id, status")
+    .select("id, status, partner_id")
     .eq("client_user_id", profile.id)
     .maybeSingle();
   if (error || !vinculo) {
@@ -38,6 +38,14 @@ async function mudarAutorizacao(autorizar: boolean): Promise<ActionResult> {
     )
     .eq("id", vinculo.id);
   if (updateError) return actionError("Não foi possível salvar agora. Tente novamente.");
+  // Registro completo da autorização/revogação (migration 044; tolerante se pendente).
+  await service
+    .from("partner_authorization_log")
+    .insert({ partner_id: vinculo.partner_id, client_user_id: profile.id, action: autorizar ? "autorizou" : "revogou" })
+    .then(
+      () => undefined,
+      () => undefined,
+    );
   await sincronizarAcessoAgenciaCliente(profile.id);
   revalidatePath("/conta/agencia");
   revalidatePath("/parceiro");

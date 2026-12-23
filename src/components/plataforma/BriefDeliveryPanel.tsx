@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction } from "@/actions/plataforma/entrega";
+import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction, uploadSiteFilesAction } from "@/actions/plataforma/entrega";
 import { uploadFileToCloudinary } from "@/lib/cloudinary-client";
 import { MAX_ENTREGA_MIDIAS, mediaTypeOf } from "@/lib/briefing/arquivos";
 
@@ -40,6 +40,25 @@ export default function BriefDeliveryPanel({
     });
   }
 
+  const [siteFiles, setSiteFiles] = useState<File[]>([]);
+
+  async function uploadSite() {
+    const files: { path: string; content: string }[] = [];
+    for (const file of siteFiles) {
+      const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+      const binario = /\.(png|jpe?g|gif|webp|ico|woff2?)$/i.test(path);
+      if (binario) {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        let bin = "";
+        buf.forEach((b) => { bin += String.fromCharCode(b); });
+        files.push({ path, content: btoa(bin) });
+      } else {
+        files.push({ path, content: await file.text() });
+      }
+    }
+    return uploadSiteFilesAction(briefId, slug, files);
+  }
+
   async function pickHtml(file: File | undefined) {
     if (!file) return setHtml(null);
     setHtml({ name: file.name, text: await file.text() });
@@ -69,7 +88,11 @@ export default function BriefDeliveryPanel({
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex items-center gap-2"><span className="text-sm text-ink-soft">/sites/</span><input className={input} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} placeholder="nome-do-cliente" /></div>
             <input type="file" accept=".html,text/html" className="text-sm" onChange={(e) => pickHtml(e.target.files?.[0])} />
-            <button type="button" disabled={isPending || !html || !slug} onClick={() => run(() => saveBriefSiteAction(briefId, slug, html!.text), "Site salvo.")} className="self-start rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">Salvar site</button>
+            <button type="button" disabled={isPending || !html || !slug} onClick={() => run(() => saveBriefSiteAction(briefId, slug, html!.text), "Site salvo.")} className="self-start rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">Salvar site (HTML único)</button>
+            <p className="mt-2 text-sm text-ink-soft">Ou suba o site completo dentro da Vecorion (sem Git, sem deploy): selecione todos os arquivos — index.html, CSS, JS e imagens. Atualizar depois é subir os arquivos novos aqui.</p>
+            <input type="file" multiple accept=".html,.htm,.css,.js,.mjs,.json,.txt,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2" className="text-sm" onChange={(e) => setSiteFiles(Array.from(e.target.files ?? []))} />
+            {siteFiles.length > 0 && <p className="text-xs text-ink-soft">{siteFiles.length} arquivo(s): {siteFiles.map((f) => f.name).join(", ")}</p>}
+            <button type="button" disabled={isPending || siteFiles.length === 0 || !slug} onClick={() => run(uploadSite, "Site publicado dentro da Vecorion.")} className="min-h-12 self-start rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{isPending ? "Subindo..." : "Subir arquivos do site"}</button>
           </div>
         </section>
       )}
