@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Vecorion — Tecnologia para o seu negócio vender e aparecer",
     description: "Loja virtual, site, imagens, vídeos e mais, com 90% OFF no primeiro mês das assinaturas.",
     url: "/",
-    images: [{ url: "/social/og-vecorion-1200x630.jpg", width: 1200, height: 630, alt: "Vecorion" }],
+    images: [{ url: "/plataforma/og-image", width: 1200, height: 630, alt: "Vecorion" }],
   },
 };
 

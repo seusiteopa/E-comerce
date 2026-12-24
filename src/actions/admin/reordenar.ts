@@ -91,3 +91,21 @@ export async function reorderProductMediaAction(productId: string, mediaIds: str
   revalidatePath("/", "layout");
   return actionSuccess(undefined);
 }
+
+/** Salva a ordem dos banners (arrastar no admin). Banner é só banner: não vira OG. */
+export async function reorderBannersAction(bannerIds: string[]): Promise<ActionResult> {
+  if (!(await guardAdmin())) return actionError("Acesso restrito ao painel administrativo.");
+  if (!Array.isArray(bannerIds) || bannerIds.length === 0 || bannerIds.length > 200) return actionError("Lista de banners inválida.");
+  const supabase = await createSupabaseServerClient();
+  const { id: storeId } = await getCurrentStore();
+  const { data: owned } = await supabase.from("banners").select("id").eq("store_id", storeId).in("id", bannerIds);
+  const ownedIds = new Set((owned ?? []).map((b) => b.id));
+  const ordered = bannerIds.filter((id) => ownedIds.has(id));
+  if (ordered.length !== bannerIds.length) return actionError("Algum banner não pertence a esta loja.");
+  for (let index = 0; index < ordered.length; index++) {
+    const { error } = await supabase.from("banners").update({ display_order: index }).eq("id", ordered[index]).eq("store_id", storeId);
+    if (error) return actionError("Não foi possível salvar a ordem dos banners.");
+  }
+  revalidatePath("/", "layout");
+  return actionSuccess(undefined);
+}

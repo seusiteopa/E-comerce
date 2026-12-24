@@ -18,7 +18,7 @@ export default async function PlataformaImagemPage() {
             <OgImageForm kind="logo" />
           </div>
           <div>
-            <h2 className="mb-3 text-base font-semibold text-ink">Imagem de compartilhamento do link</h2>
+            <h2 className="mb-3 text-base font-semibold text-ink">Imagem OG do SISTEMA Vecorion (página principal) — separada da Loja Vecorion</h2>
             <OgImageForm kind="og" />
           </div>
         </div>

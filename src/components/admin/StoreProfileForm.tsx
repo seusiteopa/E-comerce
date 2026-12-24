@@ -113,7 +113,7 @@ export default function StoreProfileForm({
       </div>
 
       <div className="border-t border-line pt-5">
-        <p className="text-sm font-semibold text-ink">Prévia do link (quando compartilham no WhatsApp, Instagram etc.)</p>
+        <p className="text-sm font-semibold text-ink">Prévia do link DESTA LOJA (separada do sistema Vecorion e do banner)</p>
         <div className="mt-3">
           <label htmlFor="og_title" className="text-sm font-medium text-ink">Título</label>
           <input id="og_title" value={values.og_title} onChange={(e) => set("og_title", e.target.value)} className={inputClass} />
@@ -123,7 +123,7 @@ export default function StoreProfileForm({
           <textarea id="og_description" rows={2} value={values.og_description} onChange={(e) => set("og_description", e.target.value)} className={inputClass} />
         </div>
         <div className="mt-3">
-          <p className="text-sm font-medium text-ink">Imagem (ideal: 1200 × 630)</p>
+          <p className="text-sm font-medium text-ink">Imagem OG da loja (ideal: 1200 × 630) — trocar aqui não muda a do sistema</p>
           {values.og_image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={values.og_image_url} alt="Imagem de compartilhamento atual" className="mt-2 w-full max-w-sm rounded-lg border border-line" />

@@ -357,7 +357,7 @@ export default function ProductForm({
         <div>
           <p className="text-sm font-medium text-ink">Mídias atuais — arraste para reordenar</p>
           <p className="mt-1 text-xs text-ink-soft">
-            Ordem ideal: imagem principal → vídeo em 2º → demais imagens. A ordem salva é a exibida na loja.
+            Ordem ideal: imagem principal → vídeo em 2º → demais imagens. A ordem salva é a exibida na loja. ⭐ A PRIMEIRA IMAGEM é a OG Image da página do produto (prévia ao compartilhar) — arraste a imagem que você quer na prévia para a 1ª posição.
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
             {media.map((item, index) => (
@@ -381,6 +381,9 @@ export default function ProductForm({
                   <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[11px] font-semibold text-white">
                     {index + 1}
                   </span>
+                  {index === 0 && item.media_type !== "video" && (
+                    <span className="absolute bottom-1 left-1 rounded bg-ciano px-1 text-[10px] font-bold text-navy-deep">OG</span>
+                  )}
                   {item.media_type === "video" && (
                     <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">vídeo</span>
                   )}

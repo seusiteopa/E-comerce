@@ -1,7 +1,7 @@
 import AdminHeader from "@/components/admin/AdminHeader";
 import Container from "@/components/ui/Container";
 import BannerForm from "@/components/admin/BannerForm";
-import BannerListItem from "@/components/admin/BannerListItem";
+import BannerOrderList from "@/components/admin/BannerOrderList";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store/current";
 import { requireAdminProfile } from "@/lib/auth";
@@ -32,23 +32,15 @@ export default async function AdminBannersPage() {
       <AdminHeader title="Banners" />
       <Container className="py-8">
         <p className="mb-6 max-w-2xl text-sm text-ink-soft">
-          O banner &quot;Principal&quot; ativo aparece no topo da loja. Se nenhum estiver ativo, a home mostra um
-          visual padrão simples.
+          O banner &quot;Principal&quot; ativo aparece no topo da loja. Banner é só banner: a OG Image da loja é
+          separada (Admin → Loja → Imagem OG da loja) e a do sistema é outra (Plataforma → Imagem de
+          compartilhamento). Banner novo pronto para baixar e colocar: <a className="font-semibold underline" href="/social/banner-loja-vecorion-2100x700.jpg" download>banner-loja-vecorion-2100x700.jpg</a> · OG da loja: <a className="font-semibold underline" href="/social/og-loja-vecorion-1200x630.jpg" download>og-loja-vecorion-1200x630.jpg</a>
         </p>
 
         <div className="grid min-w-0 gap-8 lg:grid-cols-[1fr_1.2fr]">
           <BannerForm />
 
-          <div className="flex flex-col gap-3">
-            {rows.length === 0 && (
-              <p className="rounded-xl border border-dashed border-line p-8 text-center text-sm text-ink-soft">
-                Nenhum banner cadastrado ainda.
-              </p>
-            )}
-            {rows.map((banner) => (
-              <BannerListItem key={banner.id} banner={banner} />
-            ))}
-          </div>
+          <BannerOrderList banners={rows} />
         </div>
       </Container>
     </>
