@@ -2,6 +2,7 @@ import "server-only";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { sendTransactionalEmail } from "@/lib/integrations/email";
 import { generateDigitalDownloadLink } from "@/lib/integrations/storage/digital-delivery";
+import { createOrderClaimToken } from "@/lib/store/customer";
 import { nextOrderStatusOnPaymentApproved, nextOrderStatusOnPaymentRejected } from "@/domain/pedido/regras";
 import { logger } from "@/lib/logger";
 import { formatCurrency } from "@/lib/format";
@@ -122,15 +123,46 @@ async function handleApproved(supabase: any, order: any, orderId: string, skipEm
     }
   }
 
-  // Geração de link de download para itens digitais. O link vai no e-mail
-  // de confirmação — é a entrega de quem comprou como visitante, sem conta.
+  // Entrega digital pela conta do comprador daquela loja: o e-mail leva
+  // para /lojas/<loja>/minha-conta (download conferido lá), sem expor a
+  // URL permanente do arquivo. Visitante recebe link de resgate de uso
+  // único para vincular o pedido à conta dele nesta loja.
   const digitalItems = order.order_items.filter((i: { product_type_snapshot: string }) => i.product_type_snapshot === "digital");
   const downloadLinks: { name: string; link: string }[] = [];
-  for (const item of digitalItems) {
-    const link = await generateDigitalDownloadLink(item.product_id);
-    if (link) {
-      downloadLinks.push({ name: item.product_name_snapshot, link });
-      logger.info("Link de download gerado", { orderId, productId: item.product_id });
+  let accountMessage = "";
+  {
+    const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
+    const { data: storeRow } = await supabase
+      .from("stores")
+      .select("slug, name")
+      .eq("id", order.store_id)
+      .maybeSingle();
+    const storePath = storeRow?.slug ? `/lojas/${storeRow.slug}` : "";
+    if (origin && storePath) {
+      if (!order.profile_id && !order.store_customer_id) {
+        const token = await createOrderClaimToken(orderId, order.store_id);
+        if (token) {
+          accountMessage =
+            `Para acompanhar o pedido${digitalItems.length ? ", baixar seu produto digital" : ""} e ver o rastreio, ` +
+            `crie ou entre na sua conta nesta loja e vincule o pedido por este link (vale 30 dias, uso único): ` +
+            `${origin}${storePath}/minha-conta?resgate=${encodeURIComponent(token)}`;
+        }
+      } else {
+        accountMessage =
+          `Acompanhe o pedido${digitalItems.length ? ", baixe seu produto digital" : ""} e veja o rastreio ` +
+          `na sua conta nesta loja: ${origin}${storePath}/minha-conta`;
+      }
+    }
+    // Sem link de conta (migration 048 ainda não aplicada ou sem origem
+    // configurada), mantém a entrega antiga para não travar o comprador.
+    if (!accountMessage) {
+      for (const item of digitalItems) {
+        const link = await generateDigitalDownloadLink(item.product_id);
+        if (link) {
+          downloadLinks.push({ name: item.product_name_snapshot, link });
+          logger.info("Link de download gerado (entrega legada)", { orderId, productId: item.product_id });
+        }
+      }
     }
   }
 
@@ -144,7 +176,9 @@ async function handleApproved(supabase: any, order: any, orderId: string, skipEm
       data: {
         orderId,
         customerName: order.customer_name ?? order.profiles?.full_name ?? "Cliente",
-        extraMessage: buildExtraMessageByItemTypes(order.order_items, downloadLinks),
+        extraMessage: [buildExtraMessageByItemTypes(order.order_items, downloadLinks), accountMessage]
+          .filter(Boolean)
+          .join(" "),
       },
     });
   } catch (error) {
@@ -176,7 +210,7 @@ function buildExtraMessageByItemTypes(
         ". Guarde este e-mail — quem tem conta também encontra o arquivo na área de downloads."
     );
   } else if (hasDigital) {
-    parts.push("Seu produto digital foi liberado. Se o link de download não chegar, fale com o suporte informando o número do pedido.");
+    parts.push("Seu produto digital foi liberado para download.");
   }
   if (hasPhysical) {
     parts.push("Seu produto físico tem frete grátis embutido e prazo de entrega de 4 a 7 semanas; você recebe o rastreio para acompanhar.");

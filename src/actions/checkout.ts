@@ -19,6 +19,7 @@ import { getStorePaymentContext, PaymentNotConnectedError, type StorePaymentCont
 import { z } from "zod";
 import { registerCheckoutLead, markCheckoutLeadPaid } from "@/lib/checkout/leads";
 import { calculateOrderTotal } from "@/lib/checkout/totals";
+import { ensureStoreCustomer } from "@/lib/store/customer";
 
 
 /** Avisa o contato da loja (e-mail cadastrado nas configurações) sobre pagamento que não concluiu. Nunca bloqueia a venda. */
@@ -111,6 +112,12 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
 
   const store = await getCurrentStore();
   const storeId = store.id;
+
+  // Logado comprando nesta loja: pedido nasce ligado ao cadastro de
+  // comprador DESTA loja (visitante continua sem conta).
+  const storeCustomer = profile
+    ? await ensureStoreCustomer({ storeId, profileId: profile.id, fullName: profile.full_name })
+    : null;
 
   // Loja pausada pelo dono da plataforma não aceita pedidos novos.
   if (store.status === "pausada" || store.status === "encerrada") {
@@ -310,14 +317,20 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   } else if (needsAddress && parsed.data.addressId && profile) {
     const { data: address } = await supabase
       .from("addresses")
-      .select("zip_code, street, number, complement, neighborhood, city, state")
+      .select("zip_code, street, number, complement, neighborhood, city, state, store_customer_id")
       .eq("id", parsed.data.addressId)
       .eq("profile_id", profile.id)
       .single();
+    // Endereço salvo em outra loja não é usado aqui.
+    if (address?.store_customer_id && storeCustomer && address.store_customer_id !== storeCustomer.id) {
+      return actionError("Endereço não encontrado para o seu usuário nesta loja.");
+    }
     if (!address) {
       return actionError("Endereço não encontrado para o seu usuário.");
     }
-    shippingAddress = address;
+    const { store_customer_id: _addrCustomer, ...addressSnapshot } = address;
+    void _addrCustomer;
+    shippingAddress = addressSnapshot;
     destinationZipCode = address.zip_code;
   }
 
@@ -350,6 +363,7 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
   const orderInsert = {
     store_id: storeId,
     profile_id: profile?.id ?? null,
+    store_customer_id: storeCustomer?.id ?? null,
     address_id: profile ? parsed.data.addressId ?? null : null,
     subtotal,
     shipping,
@@ -369,8 +383,10 @@ export async function createOrderAction(input: unknown): Promise<ActionResult<Cr
     .select()
     .single();
   if (orderError && !(guest && needsAddress)) {
-    logger.warn("Pedido sem campos da migration 037 (aplicar supabase/migrations/037)", { error: orderError.message });
-    ({ data: order, error: orderError } = await supabase.from("orders").insert(orderInsert).select().single());
+    logger.warn("Pedido sem campos das migrations 037/048 (aplicar supabase/migrations)", { error: orderError.message });
+    const { store_customer_id: _omit, ...legacyInsert } = orderInsert;
+    void _omit;
+    ({ data: order, error: orderError } = await supabase.from("orders").insert(legacyInsert).select().single());
   }
 
   if (orderError || !order) {

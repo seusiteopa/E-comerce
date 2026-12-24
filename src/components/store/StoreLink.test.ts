@@ -18,4 +18,9 @@ describe("withStoreBase", () => {
     expect(withStoreBase("/lojas/bom-trigo", "/conta/pedidos")).toBe("/conta/pedidos");
     expect(withStoreBase("/lojas/bom-trigo", "https://exemplo.com")).toBe("https://exemplo.com");
   });
+  it("conta do comprador mora dentro da loja e recebe o prefixo", () => {
+    expect(withStoreBase("/lojas/bom-trigo", "/entrar")).toBe("/lojas/bom-trigo/entrar");
+    expect(withStoreBase("/lojas/bom-trigo", "/minha-conta")).toBe("/lojas/bom-trigo/minha-conta");
+    expect(withStoreBase("/lojas/bom-trigo", "/minhas-lojas")).toBe("/minhas-lojas");
+  });
 });

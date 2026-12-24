@@ -8,7 +8,20 @@ import MobileMenu from "@/components/layout/MobileMenu";
 import CartIndicator from "@/components/layout/CartIndicator";
 import { mainNav, siteConfig } from "@/data/site";
 
-export default function Header({ logoUrl, siteName, user }: { logoUrl?: string; siteName?: string; user?: { firstName: string } | null }) {
+export default function Header({
+  logoUrl,
+  siteName,
+  user,
+  contexto = "loja",
+}: {
+  logoUrl?: string;
+  siteName?: string;
+  user?: { firstName: string } | null;
+  /** "loja": conta do comprador desta loja. "sistema": conta da Vecorion. */
+  contexto?: "loja" | "sistema";
+}) {
+  const contaHref = contexto === "loja" ? "/minha-conta" : "/conta";
+  const entrarHref = contexto === "loja" ? "/entrar" : "/login";
   const resolvedName = siteName?.trim() || siteConfig.storeName;
 
   return (
@@ -49,18 +62,18 @@ export default function Header({ logoUrl, siteName, user }: { logoUrl?: string; 
 
         <div className="flex shrink-0 items-center gap-1">
           {user ? (
-            <StoreLink href="/conta/pedidos" aria-label={`Minha conta, ${user.firstName}`} className="flex h-10 items-center gap-2 rounded-full px-2 hover:bg-paper">
+            <StoreLink href={contaHref} aria-label={`Minha conta, ${user.firstName}`} className="flex h-10 items-center gap-2 rounded-full px-2 hover:bg-paper">
               <User size={20} className="text-ink" aria-hidden="true" />
               <span className="hidden max-w-[7rem] truncate text-sm font-medium text-ink sm:inline">{user.firstName}</span>
             </StoreLink>
           ) : (
-            <a href="/login" aria-label="Entrar na conta" className="flex h-10 items-center gap-2 rounded-full px-2 hover:bg-paper">
+            <StoreLink href={entrarHref} aria-label="Entrar na conta" className="flex h-10 items-center gap-2 rounded-full px-2 hover:bg-paper">
               <User size={20} className="text-ink" aria-hidden="true" />
               <span className="hidden text-sm font-medium text-ink sm:inline">Entrar</span>
-            </a>
+            </StoreLink>
           )}
           <CartIndicator />
-          <MobileMenu />
+          <MobileMenu contexto={contexto} />
         </div>
       </Container>
       <span className="sr-only">{resolvedName}</span>

@@ -5,7 +5,6 @@ import { LinkButton } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Badge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
-import Link from "next/link";
 import { getCurrentStore } from "@/lib/store/current";
 
 export const metadata: Metadata = { title: "Confirmação do pedido" };
@@ -60,15 +59,16 @@ export default async function ConfirmacaoPage({ searchParams }: ConfirmacaoPageP
               {user ? (
                 <>
                   {" "}Você pode acompanhar em{" "}
-                  <StoreLink href="/conta/pedidos" className="text-navy hover:underline">Meus Pedidos</StoreLink>.
+                  <StoreLink href="/minha-conta" className="text-navy hover:underline">Minha conta nesta loja</StoreLink>.
                 </>
               ) : (
                 <>
                   {" "}Quer acompanhar pedidos e downloads?{" "}
-                  <Link href="/cadastro?redirecionar=/conta/pedidos" className="font-semibold text-navy hover:underline">
-                    Crie sua conta
-                  </Link>{" "}
-                  com o mesmo e-mail da compra — é opcional.
+                  <StoreLink href="/entrar" className="font-semibold text-navy hover:underline">
+                    Crie sua conta nesta loja
+                  </StoreLink>{" "}
+                  com o mesmo e-mail da compra — é opcional. Depois do pagamento, enviamos um link por
+                  e-mail para vincular este pedido à sua conta da loja.
                 </>
               )}
             </p>

@@ -113,7 +113,11 @@ export async function proxy(request: NextRequest) {
   if (lojaMatch) {
     const slug = lojaMatch[1];
     const rest = lojaMatch[2] ?? "/";
-    if (rest === "/conta" || rest.startsWith("/conta/") || rest === "/plataforma" || rest.startsWith("/plataforma/")) {
+    // /lojas/<loja>/conta é a conta do COMPRADOR daquela loja, não a do sistema.
+    if (rest === "/conta" || rest.startsWith("/conta/")) {
+      return NextResponse.redirect(new URL(`/lojas/${slug}/minha-conta`, request.url), 308);
+    }
+    if (rest === "/plataforma" || rest.startsWith("/plataforma/")) {
       return NextResponse.redirect(new URL(rest, request.url), 308);
     }
     if (slug === DEFAULT_STORE_SLUG && (rest === "/politicas/termos" || rest === "/politicas/privacidade")) {

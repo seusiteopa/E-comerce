@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import AccountNav from "@/components/conta/AccountNav";
+import { redirect } from "next/navigation";
 import { requirePlatformAdmin } from "@/lib/platform";
 import { requireAuthenticatedProfile } from "@/lib/auth";
+import { listBuyerStores, profileHasSystemAccess } from "@/lib/store/customer";
+import { buyerRedirectPath } from "@/lib/store/customer-access";
 
 // Área do cliente = app do sistema Vecorion (instalável, tela cheia).
 export const metadata: Metadata = {
@@ -13,6 +16,11 @@ export const metadata: Metadata = {
 
 export default async function ContaSectionLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireAuthenticatedProfile();
+  // Trava do sistema (24/12/2026): quem é só comprador de loja não entra
+  // no painel da Vecorion — volta para a conta da loja onde é cliente.
+  if (!(await profileHasSystemAccess(profile.id))) {
+    redirect(buyerRedirectPath(await listBuyerStores(profile.id)));
+  }
   const isPlatformAdmin = await requirePlatformAdmin().then(() => true, () => false);
   const firstName = (profile.full_name ?? "").trim().split(/\s+/)[0] || "";
 

@@ -2,6 +2,7 @@ import AdminHeader from "@/components/admin/AdminHeader";
 import Container from "@/components/ui/Container";
 import AdminDataTable, { AdminColumn } from "@/components/admin/AdminDataTable";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
+import OrderTrackingForm from "@/components/admin/OrderTrackingForm";
 import PrintOrderButton from "@/components/admin/PrintOrderButton";
 import PrinterControls from "@/components/admin/PrinterControls";
 import NovoPedidoAlert from "@/components/admin/NovoPedidoAlert";
@@ -21,6 +22,8 @@ interface OrderRowView {
   payer_email: string | null;
   channel: string;
   customer_name: string | null;
+  tracking_code: string | null;
+  carrier: string | null;
   payments: { status: string; method: string | null }[];
   profiles: { full_name: string | null; phone: string | null } | null;
   order_items: { product_name_snapshot: string; product_type_snapshot: string; quantity: number; unit_price_snapshot: number; products: { short_description: string | null } | null }[];
@@ -37,11 +40,20 @@ export default async function AdminPedidosPage() {
   const currentStore = await getCurrentStore();
   const storeId = currentStore.id;
   const storeType = currentStore.store_type;
-  const { data } = await supabase
+  let { data, error } = await supabase
     .from("orders")
-    .select("id, created_at, status, total, payer_email, channel, customer_name, payments(status, method), profiles(full_name, phone), order_items(product_name_snapshot, product_type_snapshot, quantity, unit_price_snapshot, products(short_description))")
+    .select("id, created_at, status, total, payer_email, channel, customer_name, tracking_code, carrier, payments(status, method), profiles(full_name, phone), order_items(product_name_snapshot, product_type_snapshot, quantity, unit_price_snapshot, products(short_description))")
     .eq("store_id", storeId)
     .order("created_at", { ascending: false });
+  if (error) {
+    // Migration 048 ainda não aplicada: lista sem rastreio, como antes.
+    const fallback = await supabase
+      .from("orders")
+      .select("id, created_at, status, total, payer_email, channel, customer_name, payments(status, method), profiles(full_name, phone), order_items(product_name_snapshot, product_type_snapshot, quantity, unit_price_snapshot, products(short_description))")
+      .eq("store_id", storeId)
+      .order("created_at", { ascending: false });
+    data = (fallback.data ?? []).map((row) => ({ ...row, tracking_code: null, carrier: null })) as typeof data;
+  }
 
   const rows = (data ?? []) as unknown as OrderRowView[];
 
@@ -74,6 +86,15 @@ export default async function AdminPedidosPage() {
     { header: "Total", primary: true, cell: (r) => formatCurrency(Number(r.total)) },
     { header: "Forma de pagamento", primary: true, cell: (r) => `${paymentMethodLabel(r.payments?.[0]?.method)} · ${r.payments?.[0]?.status ?? "pendente"}` },
     { header: "Status", primary: true, cell: (r) => <OrderStatusSelect orderId={r.id} currentStatus={r.status} /> },
+    {
+      header: "Rastreio",
+      cell: (r) =>
+        (r.order_items ?? []).some((it) => it.product_type_snapshot === "fisico") ? (
+          <OrderTrackingForm orderId={r.id} trackingCode={r.tracking_code} carrier={r.carrier} />
+        ) : (
+          "—"
+        ),
+    },
     { header: "Cupom", cell: (r) => <PrintOrderButton orderId={r.id} compact /> },
   ];
 

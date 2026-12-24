@@ -48,3 +48,10 @@ export const orderStatusUpdateSchema = z.object({
   orderId: z.string().uuid(),
   status: z.enum(["aguardando_pagamento", "pago", "em_separacao", "enviado", "entregue", "cancelado"]),
 });
+
+/** Rastreio do pedido físico, informado pela loja e visto pelo comprador na conta da loja. */
+export const orderTrackingUpdateSchema = z.object({
+  orderId: z.string().uuid(),
+  trackingCode: z.string().trim().max(80).optional().default(""),
+  carrier: z.string().trim().max(80).optional().default(""),
+});

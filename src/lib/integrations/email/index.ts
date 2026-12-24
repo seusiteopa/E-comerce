@@ -22,7 +22,8 @@ export type TransactionalEmailEvent =
   | "mensalidade_atrasada"
   | "mensalidade_confirmada"
   | "cobranca_assinatura"
-  | "convite_cliente";
+  | "convite_cliente"
+  | "resgate_pedido";
 
 export interface SendTransactionalEmailInput {
   event: TransactionalEmailEvent;
@@ -43,6 +44,7 @@ const subjectByEvent: Record<TransactionalEmailEvent, string> = {
   mensalidade_confirmada: "Mensalidade da sua loja confirmada — Vecorion",
   cobranca_assinatura: "Sua assinatura Vecorion",
   convite_cliente: "Seu acesso à Vecorion está pronto — crie sua senha",
+  resgate_pedido: "Vincule seu pedido à sua conta da loja",
 };
 
 /**
@@ -94,6 +96,8 @@ function buildEmailHtml(event: TransactionalEmailEvent, data: Record<string, str
       return `<p>Olá!</p><p>A mensalidade da loja <strong>${safe.storeName}</strong> foi cobrada com sucesso. Obrigado por usar a Vecorion.</p>`;
     case "convite_cliente":
       return `<p>Olá, ${safe.customerName}!</p><p>A Vecorion preparou seu acesso ao sistema, com seu site/loja já cadastrado. Toque no link para criar a sua própria senha e entrar:</p><p><a href="${safe.link}">Criar minha senha e entrar</a></p><p>O link vale por ${safe.validadeDias} dias. Ninguém da Vecorion sabe a sua senha.</p>`;
+    case "resgate_pedido":
+      return `<p>Olá!</p><p>Você comprou na <strong>${safe.storeName}</strong> (pedido <strong>#${safe.orderId}</strong>). Para acompanhar o pedido, baixar produtos digitais e ver o rastreio na sua conta desta loja, toque no link:</p><p><a href="${safe.link}">Vincular meu pedido</a></p><p>O link vale por 30 dias e só pode ser usado uma vez. Se você não fez essa compra, ignore este e-mail.</p>`;
     case "cobranca_assinatura":
       // Texto da régua de cobrança, configurado pelo dono no painel (já escapado acima).
       return `<p>${String(safe.body ?? "").replace(/\n/g, "<br />")}</p>`;

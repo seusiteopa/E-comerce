@@ -10,8 +10,12 @@ export function StoreBaseProvider({ value, children }: { value: string; children
   return <StoreBaseContext.Provider value={value}>{children}</StoreBaseContext.Provider>;
 }
 
-/** Áreas que nunca recebem o prefixo da loja (são da plataforma ou de rotas fora da vitrine). */
-const UNPREFIXED = ["/conta", "/login", "/cadastro", "/plataforma", "/criar-loja", "/api", "/offline"];
+/**
+ * Áreas que nunca recebem o prefixo da loja (são da plataforma ou de rotas
+ * fora da vitrine). A conta do comprador (/entrar, /minha-conta) NÃO está
+ * aqui: ela mora dentro da loja e recebe o prefixo.
+ */
+const UNPREFIXED = ["/conta", "/login", "/cadastro", "/plataforma", "/criar-loja", "/minhas-lojas", "/api", "/offline"];
 
 /** Prefixo da loja atual, para navegação feita por código (router.push). */
 export function useStoreBase(): string {

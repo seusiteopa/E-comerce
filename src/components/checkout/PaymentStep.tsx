@@ -122,9 +122,9 @@ export default function PaymentStep({ onBack, addressId, shippingMethod, guest, 
     if (result.data.paymentMethod === "card") {
       onOrderPlaced?.();
       clearCart();
-      // Logado acompanha em Meus Pedidos; visitante vai para a confirmação do pedido.
+      // Logado acompanha na conta DESTA loja; visitante vai para a confirmação.
       window.location.href = loggedIn
-        ? "/conta/pedidos"
+        ? withStoreBase(storeBase, "/minha-conta")
         : withStoreBase(storeBase, `/checkout/confirmacao?pedido=${result.data.orderId}`);
       return;
     }

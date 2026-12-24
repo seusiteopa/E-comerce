@@ -139,6 +139,7 @@ export function manifestLoja(params: {
     shortcuts: [
       { name: "Catálogo", url: `${base}/catalogo`, description: "Todos os produtos" },
       { name: "Carrinho", url: `${base}/carrinho`, description: "Seu carrinho de compras" },
+      { name: "Minha conta", url: `${base}/minha-conta`, description: "Pedidos, downloads e rastreio nesta loja" },
     ],
   };
 }

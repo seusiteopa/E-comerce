@@ -17,7 +17,7 @@ export default async function ContaLayout({ children }: { children: React.ReactN
   return (
     <>
       {/* A área da conta pertence à plataforma: mostra a marca da plataforma, não a da loja atual. */}
-      <SiteChrome user={headerUser} phrases={phrases} logoUrl={undefined} siteName={siteConfig.storeName} />
+      <SiteChrome user={headerUser} phrases={phrases} logoUrl={undefined} siteName={siteConfig.storeName} contexto="sistema" />
       <main id="conteudo-principal" style={{ paddingTop: "var(--site-chrome-height, 96px)" }}>
         {children}
       </main>

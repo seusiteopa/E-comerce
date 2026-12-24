@@ -40,6 +40,8 @@ export default function IdentificationStep({
       onContinue({ name, email, phone: phone || undefined });
       return;
     }
+    // Identificação dentro da loja: conta de comprador desta loja, não do sistema.
+    formData.set("contexto", "loja");
     startTransition(async () => {
       const result = mode === "login" ? await loginAction(formData) : await signUpAction(formData);
       if (result.success) {

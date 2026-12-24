@@ -5,7 +5,7 @@ import StoreLink from "@/components/store/StoreLink";
 import { Menu, X, Search } from "lucide-react";
 import { mainNav } from "@/data/site";
 
-export default function MobileMenu() {
+export default function MobileMenu({ contexto = "loja" }: { contexto?: "loja" | "sistema" }) {
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -67,7 +67,7 @@ export default function MobileMenu() {
                 </li>
               ))}
               <li>
-                <StoreLink href="/conta/pedidos" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-base font-medium text-ink hover:bg-paper">
+                <StoreLink href={contexto === "loja" ? "/minha-conta" : "/conta"} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-base font-medium text-ink hover:bg-paper">
                   Minha Conta
                 </StoreLink>
               </li>

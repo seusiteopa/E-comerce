@@ -4,6 +4,7 @@ import Container from "@/components/ui/Container";
 import CreateStoreForm from "@/components/conta/CreateStoreForm";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PRECO_LOJA_CENTS, formatarReais, primeiroMesCents } from "@/data/servicos";
+import { grantPlatformAccess } from "@/lib/store/customer";
 
 export const metadata: Metadata = { title: "Criar minha loja — Vecorion" };
 
@@ -12,6 +13,9 @@ export default async function CriarLojaPage({ searchParams }: { searchParams: Pr
   const referralCode = typeof ref === "string" && /^[a-z0-9]{6,20}$/.test(ref) ? ref : undefined;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
+  // Entrar de propósito no fluxo de criar loja é o que concede acesso ao
+  // sistema — comprar numa loja, sozinho, nunca concede.
+  if (user) await grantPlatformAccess(user.id);
   const { data: profileRow } = user ? await supabase.from("profiles").select("document").eq("id", user.id).maybeSingle() : { data: null };
   const needsCpf = Boolean(user) && !profileRow?.document;
 

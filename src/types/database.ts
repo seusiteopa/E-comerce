@@ -18,12 +18,29 @@ export interface ProfileRow {
   phone: string | null;
   document: string | null;
   role: UserRole;
+  /** Migration 048: acesso explícito ao sistema Vecorion (comprador de loja não tem). */
+  platform_access?: boolean;
   created_at: string;
+}
+
+/** Cadastro de comprador de UMA loja (migration 048). */
+export interface StoreCustomerRow {
+  id: string;
+  store_id: string;
+  profile_id: string;
+  full_name: string | null;
+  phone: string | null;
+  marketing_consent: boolean;
+  terms_accepted_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface AddressRow {
   id: string;
   profile_id: string;
+  /** Migration 048: endereço do cadastro daquela loja (nulo = legado). */
+  store_customer_id?: string | null;
   label: string;
   zip_code: string;
   street: string;
@@ -81,6 +98,12 @@ export interface ProductVariationRow {
 export interface OrderRow {
   id: string;
   profile_id: string;
+  /** Migration 048: comprador daquela loja + rastreio do físico. */
+  store_customer_id?: string | null;
+  tracking_code?: string | null;
+  carrier?: string | null;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
   address_id: string | null;
   subtotal: number;
   shipping: number;

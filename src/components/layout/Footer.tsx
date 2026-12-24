@@ -115,7 +115,14 @@ export default function Footer({ settings }: { settings?: SiteSettingsMap }) {
       <div className="border-t border-white/10 py-5">
         <Container className="flex flex-col gap-2 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {storeName}. Todos os direitos reservados.</p>
-          <p>Atendimento online para todo o Brasil.</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <StoreLink href="/minha-conta" className="hover:text-white">Minha conta nesta loja</StoreLink>
+            {/* Discreto de propósito: a maioria está aqui para comprar.
+                Quem quiser montar a própria loja entra no sistema Vecorion. */}
+            <a href="/criar-loja" className="text-white/40 underline-offset-2 hover:text-white hover:underline">
+              Criar minha própria loja
+            </a>
+          </p>
         </Container>
       </div>
     </footer>

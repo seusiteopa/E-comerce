@@ -11,6 +11,7 @@ import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
 import { safeInternalPath } from "@/lib/auth/redirect";
 import { getRequestOrigin } from "@/lib/store/current";
+import { ensureStoreCustomer, grantPlatformAccess } from "@/lib/store/customer";
 
 /**
  * Cadastro e login só são exigidos no momento do checkout (decisão da
@@ -33,6 +34,9 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
   }
 
   const supabase = await createSupabaseServerClient();
+  // Contexto do cadastro: "loja" cria só o cadastro de comprador daquela
+  // loja; "sistema" (padrão) é a conta da Vecorion. Comprar não vira sistema.
+  const contexto = formData.get("contexto") === "loja" ? "loja" : "sistema";
   const returnTo = safeInternalPath(String(formData.get("redirecionar") ?? ""), "/conta");
   const origin = await getRequestOrigin().catch(() => null);
   const { data, error } = await supabase.auth.signUp({
@@ -43,6 +47,7 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
         full_name: parsed.data.fullName,
         terms_accepted_at: new Date().toISOString(),
         terms_version: "2026-12-23",
+        contexto,
       },
       // Confirmação por e-mail volta para a página de origem, sem perder o contexto.
       emailRedirectTo: origin ? `${origin}/auth/callback?next=${encodeURIComponent(returnTo)}` : undefined,
@@ -60,6 +65,22 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
         () => undefined,
         () => undefined // coluna da migration 037; o aceite já fica nos metadados do usuário
       );
+    // Só vincula com sessão de verdade: cadastro com e-mail já existente
+    // não pode criar vínculo em nome de outra pessoa. Sem sessão
+    // (confirmação pendente), o vínculo nasce no primeiro login/callback.
+    if (contexto === "loja" && data.session) {
+      // Cadastro de comprador só desta loja; nenhum papel de sistema.
+      const store = await getCurrentStore().catch(() => null);
+      if (store) {
+        await ensureStoreCustomer({
+          storeId: store.id,
+          profileId: data.user.id,
+          fullName: parsed.data.fullName,
+        });
+      }
+    } else if (contexto === "sistema" && data.session) {
+      await grantPlatformAccess(data.user.id);
+    }
   }
 
   if (error) {
@@ -72,7 +93,9 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
   return actionSuccess(undefined);
 }
 
-export async function loginAction(formData: FormData): Promise<ActionResult<{ isAdmin: boolean }>> {
+export async function loginAction(
+  formData: FormData
+): Promise<ActionResult<{ isAdmin: boolean; contexto: "loja" | "sistema"; storeSlug: string }>> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -101,9 +124,16 @@ export async function loginAction(formData: FormData): Promise<ActionResult<{ is
     supabase.from("platform_admins").select("user_id").eq("user_id", data.user.id).maybeSingle(),
   ]);
 
+  // Login pela loja garante o cadastro de comprador daquela loja (e só
+  // dela); login pelo sistema não cria cadastro de comprador em loja nenhuma.
+  const contexto = formData.get("contexto") === "loja" ? "loja" : "sistema";
+  if (contexto === "loja") {
+    await ensureStoreCustomer({ storeId: store.id, profileId: data.user.id });
+  }
+
   const { recordPlatformEvent } = await import("@/lib/analytics/record");
   await recordPlatformEvent({ event: "login", userId: data.user.id, storeId: store.id, path: "/login" });
-  return actionSuccess({ isAdmin: Boolean(member || platformAdmin) });
+  return actionSuccess({ isAdmin: Boolean(member || platformAdmin), contexto, storeSlug: store.slug });
 }
 
 export async function logoutAction() {
