@@ -1,6 +1,7 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { SITE_SLUG_RE } from "@/lib/sites/entrega";
 import { reescreverRelativosSite } from "@/lib/sites/arquivos";
+import { injetarAppDoSite } from "@/lib/apps/aplicativos";
 
 /** Publica o site entregue ao cliente, no endereço /sites/nome-do-site. */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -50,6 +51,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   } catch {
     // migration 041 pendente: site segue igual
   }
+  // Manifest próprio + trava anti-captura: site abre no navegador ou no
+  // aplicativo dele, nunca dentro do app do sistema (regra das lojas).
+  html = injetarAppDoSite(html, slug);
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

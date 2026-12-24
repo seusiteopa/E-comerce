@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   appLiberado,
   deveAbrirForaDoAppInstalado,
+  injetarAppDoSite,
+  manifestSite,
   slugLojaPublica,
   estadoDoApp,
   instrucoesDns,
@@ -103,5 +105,32 @@ describe("loja nunca abre dentro do app do sistema", () => {
     expect(deveAbrirForaDoAppInstalado("/lojas/vecorion", "/conta")).toBe(true);
     expect(deveAbrirForaDoAppInstalado("/conta/apps", "/app/minha-loja-x1")).toBe(true);
     expect(deveAbrirForaDoAppInstalado("/conta", "/vitrine")).toBe(true);
+  });
+});
+
+describe("site nunca abre dentro do app do sistema", () => {
+  it("manifest do site tem escopo próprio e captura o link dele", () => {
+    const m = manifestSite({ slug: "jonathan-eletricista", nome: "Jonathan Eletricista" });
+    expect(m.scope).toBe("/sites/jonathan-eletricista");
+    expect(m.start_url).toBe("/sites/jonathan-eletricista?app=site2");
+    expect(m.id).toBe("/sites/jonathan-eletricista?app=site2");
+    expect(m.handle_links).toBe("preferred");
+    expect(m.id).not.toBe(manifestSistema().id);
+    expect(manifestSistema().scope).toBe("/conta"); // /sites fora do escopo do sistema
+  });
+  it("link de site sai do sistema, do painel, da home e de outro site/loja", () => {
+    for (const atual of ["/conta", "/conta/sites", "/plataforma/sites", "/plataforma/briefings/x", "/admin", "/", "/parceiro", "/lojas/vecorion", "/sites/doces-da-marga", "/app/algum-app-x1"]) {
+      expect(deveAbrirForaDoAppInstalado(atual, "/sites/jonathan-eletricista")).toBe(true);
+    }
+    expect(deveAbrirForaDoAppInstalado("/sites/jonathan-eletricista", "/sites/jonathan-eletricista/sobre.html")).toBe(false);
+    expect(deveAbrirForaDoAppInstalado("/sites/jonathan-eletricista", "/conta")).toBe(true);
+  });
+  it("HTML do site ganha manifest próprio e trava, sem duplicar manifest existente", () => {
+    const out = injetarAppDoSite("<html><head><title>X</title></head><body>oi</body></html>", "jonathan-eletricista");
+    expect(out).toContain('href="/pwa/site/jonathan-eletricista/manifest.webmanifest"');
+    expect(out).toContain("Abrir este site no navegador");
+    const comManifest = injetarAppDoSite('<head><link rel="manifest" href="/meu.json"></head>', "x-site");
+    expect(comManifest).not.toContain("/pwa/site/x-site/");
+    expect(comManifest).toContain("Abrir este site no navegador");
   });
 });

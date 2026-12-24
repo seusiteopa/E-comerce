@@ -174,6 +174,50 @@ export function manifestAppCliente(params: {
 }
 
 
+/**
+ * App de um site entregue (/sites/<slug>): manifest próprio, igual ao da
+ * loja. Sem ele, o site não tinha identidade de aplicativo e o ícone
+ * antigo do sistema (escopo "/") capturava o link pra dentro do app do
+ * sistema Vecorion — foi o que aconteceu com o site do eletricista em
+ * 24/12/2026. Com manifest próprio, o link abre no navegador ou no
+ * aplicativo do próprio site, nunca no do sistema.
+ */
+export function manifestSite(params: { slug: string; nome: string }): WebManifest {
+  const base = `/sites/${params.slug}`;
+  return {
+    id: `${base}?app=site2`,
+    name: params.nome,
+    short_name: nomeCurtoApp(params.nome),
+    description: `Site da ${params.nome}, dentro do sistema Vecorion.`,
+    lang: "pt-BR",
+    start_url: `${base}?app=site2`,
+    scope: base,
+    display: "standalone",
+    handle_links: "preferred",
+    orientation: "portrait",
+    background_color: "#0A0E17",
+    theme_color: "#173F82",
+    icons: ICONES_VECORION,
+  };
+}
+
+/**
+ * Trava anti-captura do site entregue (HTML cru, sem PwaManager): declara
+ * o manifest do próprio site e, se a página abrir em tela cheia dentro de
+ * OUTRO aplicativo (o do sistema, ícone antigo de escopo "/"), mostra um
+ * botão para abrir no navegador. Dentro do aplicativo do próprio site
+ * (start_url com ?app=site2) nada aparece. Não duplica se já houver
+ * manifest declarado pelo próprio site/app assinado.
+ */
+export function injetarAppDoSite(html: string, slug: string): string {
+  const manifest = /rel=["']manifest["']/i.test(html)
+    ? ""
+    : `<link rel="manifest" href="/pwa/site/${slug}/manifest.webmanifest"><meta name="theme-color" content="#173F82">`;
+  const trava = `<script>(function(){try{var q=new URLSearchParams(location.search);if(q.get("app")==="site2"){sessionStorage.setItem("vecorion-site-app","1");return;}var telaCheia=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(!telaCheia||sessionStorage.getItem("vecorion-site-app"))return;var a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Abrir este site no navegador";a.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#173F82;color:#fff;text-align:center;padding:14px;border-radius:14px;font:600 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)";document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(a);});}catch(e){}})();</script>`;
+  const injecao = manifest + trava;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${injecao}</head>`) : injecao + html;
+}
+
 /** Slug da vitrine pública em /lojas/<slug>/...; painel (/admin) não é vitrine. */
 export function slugLojaPublica(pathname: string): string | null {
   const m = pathname.match(/^\/lojas\/([a-z0-9-]+)(\/.*)?$/);
