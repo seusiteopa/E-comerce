@@ -72,3 +72,38 @@ export async function uploadDigitalFileToCloudinary(file: File, folder: string):
   const data = (await response.json()) as { secure_url: string };
   return { url: data.secure_url };
 }
+
+/** Igual ao upload digital, mas avisando o progresso (0-100) pra tela mostrar carregando. */
+export async function uploadFileToCloudinaryWithProgress(
+  file: File,
+  folder: string,
+  onProgress: (pct: number) => void
+): Promise<{ url: string }> {
+  const { cloudName, apiKey, timestamp, signature, folder: signedFolder } = await getCloudinarySignatureAction(folder);
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("api_key", apiKey);
+  formData.append("timestamp", String(timestamp));
+  formData.append("signature", signature);
+  formData.append("folder", signedFolder);
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve({ url: (JSON.parse(xhr.responseText) as { secure_url: string }).secure_url });
+        } catch {
+          reject(new Error("Resposta inválida do envio. Tente de novo."));
+        }
+      } else {
+        reject(new Error(`Falha no envio do ZIP (status ${xhr.status}). Tente de novo.`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Falha de conexão ao enviar o ZIP. Tente de novo."));
+    xhr.send(formData);
+  });
+}

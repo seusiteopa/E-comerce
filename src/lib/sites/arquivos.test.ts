@@ -21,6 +21,6 @@ describe("arquivos do site na Vecorion", () => {
         { path: "css/estilo.css", content: "body{}" },
       ]),
     ).toBeNull();
-    expect(validarArquivosSite([{ path: "index.html", content: "x".repeat(2_000_001) }])).toContain("2 MB");
+    expect(validarArquivosSite([{ path: "index.html", content: "x".repeat(4_000_001) }])).toContain("4 MB");
   });
 });

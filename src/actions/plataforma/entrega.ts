@@ -114,11 +114,50 @@ export async function uploadSiteZipAction(
   slugInput: string,
   zipBase64: string,
 ): Promise<ActionResult> {
-  if (typeof zipBase64 !== "string" || zipBase64.length === 0 || zipBase64.length > 17_000_000) {
-    return actionError("ZIP inválido ou grande demais (máximo 12 MB).");
+  // A Function do Netlify corta requisição acima de ~6 MB: em base64 isso
+  // é um ZIP de ~4,4 MB. ZIP maior vai direto do navegador pro Cloudinary
+  // (uploadSiteZipFromUrlAction) e o servidor baixa de lá.
+  if (typeof zipBase64 !== "string" || zipBase64.length === 0 || zipBase64.length > 5_500_000) {
+    return actionError("ZIP grande demais para este caminho. Tente de novo: o envio direto é automático.");
   }
   const { extrairZipDoSite } = await import("@/lib/sites/zip");
   const resultado = extrairZipDoSite(Buffer.from(zipBase64, "base64"));
+  if (!resultado.ok) return actionError(resultado.erro);
+  return salvarArquivosDoSite(briefId, slugInput, resultado.files);
+}
+
+/**
+ * ZIP grande: o navegador sobe direto pro Cloudinary (sem passar pela
+ * Function do Netlify, que corta ~6 MB) e manda só o link; aqui o
+ * servidor baixa, descompacta e salva. Só aceita link do nosso Cloudinary.
+ */
+export async function uploadSiteZipFromUrlAction(
+  briefId: string,
+  slugInput: string,
+  zipUrl: string,
+): Promise<ActionResult> {
+  let url: URL;
+  try {
+    url = new URL(zipUrl);
+  } catch {
+    return actionError("Link do ZIP inválido. Tente enviar de novo.");
+  }
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
+  if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || !cloud || !url.pathname.startsWith(`/${cloud}/`)) {
+    return actionError("Link do ZIP inválido. Tente enviar de novo.");
+  }
+  let zip: Buffer;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) return actionError("Não foi possível baixar o ZIP enviado. Tente de novo.");
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > 12_000_000) return actionError("ZIP inválido ou grande demais (máximo 12 MB).");
+    zip = buf;
+  } catch {
+    return actionError("Não foi possível baixar o ZIP enviado. Tente de novo.");
+  }
+  const { extrairZipDoSite } = await import("@/lib/sites/zip");
+  const resultado = extrairZipDoSite(zip);
   if (!resultado.ok) return actionError(resultado.erro);
   return salvarArquivosDoSite(briefId, slugInput, resultado.files);
 }
@@ -183,8 +222,12 @@ async function salvarArquivosDoSite(
   if (delError) {
     return actionError("Não foi possível salvar os arquivos. Se a migration 045 ainda não foi aplicada no Supabase, aplique e tente de novo.");
   }
-  const { error } = await service.from("site_files").insert(rows);
-  if (error) return actionError("Não foi possível salvar os arquivos agora.");
+  // Um por vez: um insert único com vídeos em base64 vira um payload
+  // gigante pro Supabase e pode ser cortado no meio.
+  for (const row of rows) {
+    const { error } = await service.from("site_files").insert(row);
+    if (error) return actionError("Não foi possível salvar os arquivos agora.");
+  }
   const index = rows.find((r) => r.path === "index.html");
   await service
     .from("service_briefs")

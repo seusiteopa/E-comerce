@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction, uploadSiteFilesAction, uploadSiteZipAction } from "@/actions/plataforma/entrega";
-import { uploadFileToCloudinary } from "@/lib/cloudinary-client";
+import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction, uploadSiteFilesAction, uploadSiteZipAction, uploadSiteZipFromUrlAction } from "@/actions/plataforma/entrega";
+import { uploadFileToCloudinary, uploadFileToCloudinaryWithProgress } from "@/lib/cloudinary-client";
 import { MAX_ENTREGA_MIDIAS, mediaTypeOf } from "@/lib/briefing/arquivos";
 
 export type DeliveryFile = { id: string; url: string; media_type: string; name: string | null };
@@ -17,6 +17,17 @@ export default function BriefDeliveryPanel({
 }) {
   const router = useRouter();
   const [slug, setSlug] = useState(siteSlug ?? "");
+  useEffect(() => {
+    if (!siteSlug) {
+      const salvo = sessionStorage.getItem(`site-slug-${briefId}`);
+      if (salvo) setSlug(salvo);
+    }
+  }, [briefId, siteSlug]);
+  useEffect(() => {
+    if (slug) sessionStorage.setItem(`site-slug-${briefId}`, slug);
+  }, [briefId, slug]);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [uploadStage, setUploadStage] = useState<string | null>(null);
   const [html, setHtml] = useState<{ name: string; text: string } | null>(null);
   const [media, setMedia] = useState<File[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -35,7 +46,8 @@ export default function BriefDeliveryPanel({
           setMessage(r.error ?? "Não foi possível concluir.");
         }
       } catch (err) {
-        setMessage((err as Error).message || "Não foi possível concluir.");
+        const msg = (err as Error).message || "";
+        setMessage(/unexpected response/i.test(msg) ? "O envio foi cortado no caminho (arquivo grande). Tente de novo: agora o ZIP vai direto e não corta." : msg || "Não foi possível concluir.");
       }
     });
   }
@@ -45,13 +57,31 @@ export default function BriefDeliveryPanel({
 
   async function uploadZip() {
     if (!siteZip) return { success: false, error: "Selecione o ZIP do site." };
-    const buf = new Uint8Array(await siteZip.arrayBuffer());
-    let bin = "";
-    const CHUNK = 0x8000;
-    for (let i = 0; i < buf.length; i += CHUNK) {
-      bin += String.fromCharCode(...buf.subarray(i, i + CHUNK));
+    if (siteZip.size > 12_000_000) return { success: false, error: "O ZIP passou de 12 MB. Reduza as imagens/vídeos e tente de novo." };
+    try {
+      // ZIP pequeno vai direto na ação; grande sobe pro Cloudinary primeiro,
+      // porque a Function do Netlify corta requisição acima de ~6 MB.
+      if (siteZip.size <= 3_500_000) {
+        setUploadStage("Enviando o ZIP...");
+        const buf = new Uint8Array(await siteZip.arrayBuffer());
+        let bin = "";
+        const CHUNK = 0x8000;
+        for (let i = 0; i < buf.length; i += CHUNK) {
+          bin += String.fromCharCode(...buf.subarray(i, i + CHUNK));
+        }
+        setUploadStage("Descompactando e salvando o site...");
+        return await uploadSiteZipAction(briefId, slug, btoa(bin));
+      }
+      setUploadStage("Enviando o ZIP...");
+      setUploadPct(0);
+      const { url } = await uploadFileToCloudinaryWithProgress(siteZip, `vecorion/sites-zip/${briefId}`, setUploadPct);
+      setUploadPct(null);
+      setUploadStage("Descompactando e salvando o site...");
+      return await uploadSiteZipFromUrlAction(briefId, slug, url);
+    } finally {
+      setUploadPct(null);
+      setUploadStage(null);
     }
-    return uploadSiteZipAction(briefId, slug, btoa(bin));
   }
 
   async function uploadSite() {
@@ -105,6 +135,13 @@ export default function BriefDeliveryPanel({
             <input type="file" accept=".zip,application/zip" className="text-sm" onChange={(e) => setSiteZip(e.target.files?.[0] ?? null)} />
             {siteZip && <p className="text-xs text-ink-soft">ZIP selecionado: {siteZip.name}</p>}
             <button type="button" disabled={isPending || !siteZip || !slug} onClick={() => run(uploadZip, "ZIP descompactado e site publicado dentro da Vecorion.")} className="min-h-12 self-start rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{isPending ? "Subindo..." : "Subir ZIP do site"}</button>
+            {uploadStage && (
+              <div role="status" aria-live="polite" className="flex flex-col gap-1">
+                <p className="flex items-center gap-2 text-sm font-semibold text-ink"><span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-navy" />{uploadStage}{uploadPct !== null ? ` ${uploadPct}%` : ""}</p>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-navy transition-all" style={{ width: `${uploadPct ?? 100}%` }} /></div>
+                <p className="text-xs text-ink-soft">Não feche esta tela até aparecer a confirmação.</p>
+              </div>
+            )}
             <p className="mt-2 text-sm text-ink-soft">Ou selecione os arquivos soltos — index.html, CSS, JS e imagens. Atualizar depois é subir os arquivos novos aqui.</p>
             <input type="file" multiple accept=".html,.htm,.css,.js,.mjs,.json,.txt,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2,.mp4,.webm" className="text-sm" onChange={(e) => setSiteFiles(Array.from(e.target.files ?? []))} />
             {siteFiles.length > 0 && <p className="text-xs text-ink-soft">{siteFiles.length} arquivo(s): {siteFiles.map((f) => f.name).join(", ")}</p>}

@@ -5,7 +5,7 @@
  */
 
 export const SITE_FILES_MAX = 50;
-export const SITE_FILE_MAX_BYTES = 2_000_000;
+export const SITE_FILE_MAX_BYTES = 4_000_000;
 export const SITE_TOTAL_MAX_BYTES = 10_000_000;
 
 const TIPOS: Record<string, { contentType: string; base64: boolean }> = {
@@ -67,7 +67,7 @@ export function validarArquivosSite(files: SiteFileInput[]): string | null {
       ? Math.floor((f.content.length * 3) / 4)
       : new TextEncoder().encode(f.content).length;
     if (bytes === 0) return `Arquivo vazio: ${path}.`;
-    if (bytes > SITE_FILE_MAX_BYTES) return `Arquivo ${path} passou de 2 MB.`;
+    if (bytes > SITE_FILE_MAX_BYTES) return `Arquivo ${path} passou de 4 MB.`;
     total += bytes;
   }
   if (total > SITE_TOTAL_MAX_BYTES) return "O site todo passou de 10 MB. Reduza as imagens.";
