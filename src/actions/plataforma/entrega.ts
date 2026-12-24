@@ -120,10 +120,15 @@ export async function uploadSiteZipAction(
   if (typeof zipBase64 !== "string" || zipBase64.length === 0 || zipBase64.length > 5_500_000) {
     return actionError("ZIP grande demais para este caminho. Tente de novo: o envio direto é automático.");
   }
-  const { extrairZipDoSite } = await import("@/lib/sites/zip");
-  const resultado = extrairZipDoSite(Buffer.from(zipBase64, "base64"));
-  if (!resultado.ok) return actionError(resultado.erro);
-  return salvarArquivosDoSite(briefId, slugInput, resultado.files);
+  try {
+    const { extrairZipDoSite } = await import("@/lib/sites/zip");
+    const resultado = extrairZipDoSite(Buffer.from(zipBase64, "base64"));
+    if (!resultado.ok) return actionError(resultado.erro);
+    return await salvarArquivosDoSite(briefId, slugInput, resultado.files);
+  } catch (err) {
+    console.error("[site_files] upload ZIP falhou", err);
+    return actionError("Não foi possível salvar o ZIP agora. Tente de novo.");
+  }
 }
 
 /**
@@ -156,10 +161,15 @@ export async function uploadSiteZipFromUrlAction(
   } catch {
     return actionError("Não foi possível baixar o ZIP enviado. Tente de novo.");
   }
-  const { extrairZipDoSite } = await import("@/lib/sites/zip");
-  const resultado = extrairZipDoSite(zip);
-  if (!resultado.ok) return actionError(resultado.erro);
-  return salvarArquivosDoSite(briefId, slugInput, resultado.files);
+  try {
+    const { extrairZipDoSite } = await import("@/lib/sites/zip");
+    const resultado = extrairZipDoSite(zip);
+    if (!resultado.ok) return actionError(resultado.erro);
+    return await salvarArquivosDoSite(briefId, slugInput, resultado.files);
+  } catch (err) {
+    console.error("[site_files] upload ZIP (Cloudinary) falhou", err);
+    return actionError("Não foi possível salvar o ZIP agora. Tente de novo.");
+  }
 }
 
 async function salvarArquivosDoSite(
@@ -233,13 +243,17 @@ async function salvarArquivosDoSite(
     console.error("[site_files] listar falhou", listError.code, listError.message);
     return actionError(`Não foi possível salvar os arquivos (código ${listError.code ?? "desconhecido"}). Tente de novo.`);
   }
-  for (const row of rows) {
-    const { error } = await service
-      .from("site_files")
-      .upsert(row, { onConflict: "brief_id,path" });
-    if (error) {
-      console.error("[site_files] upsert falhou", row.path, error.code, error.message);
-      return actionError(`Não foi possível salvar ${row.path.split("#")[0]} (código ${error.code ?? "desconhecido"}). Tente de novo.`);
+  // Upserts em lotes paralelos: um por vez, 20 arquivos estourava o
+  // tempo da Function e o cliente só via "Minified React error #441".
+  for (let i = 0; i < rows.length; i += 4) {
+    const lote = rows.slice(i, i + 4);
+    const resultados = await Promise.all(
+      lote.map(async (row) => ({ row, ...(await service.from("site_files").upsert(row, { onConflict: "brief_id,path" })) })),
+    );
+    const falhou = resultados.find((r) => r.error);
+    if (falhou?.error) {
+      console.error("[site_files] upsert falhou", falhou.row.path, falhou.error.code, falhou.error.message);
+      return actionError(`Não foi possível salvar ${falhou.row.path.split("#")[0]} (código ${falhou.error.code ?? "desconhecido"}). Tente de novo.`);
     }
   }
   const novos = new Set(rows.map((r) => r.path));

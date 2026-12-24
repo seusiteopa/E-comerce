@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction, uploadSiteFilesAction, uploadSiteZipAction, uploadSiteZipFromUrlAction } from "@/actions/plataforma/entrega";
+import { addDeliveryMediaAction, removeBriefFileAction, saveBriefSiteAction, setBriefReleasedAction, uploadSiteFilesAction, uploadSiteZipFromUrlAction } from "@/actions/plataforma/entrega";
 import { uploadFileToCloudinary, uploadFileToCloudinaryWithProgress } from "@/lib/cloudinary-client";
 import { MAX_ENTREGA_MIDIAS, mediaTypeOf } from "@/lib/briefing/arquivos";
 
@@ -47,7 +47,7 @@ export default function BriefDeliveryPanel({
         }
       } catch (err) {
         const msg = (err as Error).message || "";
-        setMessage(/unexpected response/i.test(msg) ? "O envio foi cortado no caminho (arquivo grande). Tente de novo: agora o ZIP vai direto e não corta." : msg || "Não foi possível concluir.");
+        setMessage(/unexpected response|Minified React error/i.test(msg) ? "O servidor cortou o envio. Tente de novo; se repetir, avise o suporte com o horário." : msg || "Não foi possível concluir.");
       }
     });
   }
@@ -59,19 +59,10 @@ export default function BriefDeliveryPanel({
     if (!siteZip) return { success: false, error: "Selecione o ZIP do site." };
     if (siteZip.size > 12_000_000) return { success: false, error: "O ZIP passou de 12 MB. Reduza as imagens/vídeos e tente de novo." };
     try {
-      // ZIP pequeno vai direto na ação; grande sobe pro Cloudinary primeiro,
-      // porque a Function do Netlify corta requisição acima de ~6 MB.
-      if (siteZip.size <= 3_500_000) {
-        setUploadStage("Enviando o ZIP...");
-        const buf = new Uint8Array(await siteZip.arrayBuffer());
-        let bin = "";
-        const CHUNK = 0x8000;
-        for (let i = 0; i < buf.length; i += CHUNK) {
-          bin += String.fromCharCode(...buf.subarray(i, i + CHUNK));
-        }
-        setUploadStage("Descompactando e salvando o site...");
-        return await uploadSiteZipAction(briefId, slug, btoa(bin));
-      }
+      // ZIP sempre sobe direto pro Cloudinary e o servidor baixa de lá.
+      // O caminho antigo (ZIP em base64 dentro da Server Action) falhava
+      // em produção com "Minified React error #441" mesmo com ZIP de
+      // ~1,9 MB, enquanto o caminho Cloudinary publicou a jardinagem.
       setUploadStage("Enviando o ZIP...");
       setUploadPct(0);
       const { url } = await uploadFileToCloudinaryWithProgress(siteZip, `vecorion/sites-zip/${briefId}`, setUploadPct);
