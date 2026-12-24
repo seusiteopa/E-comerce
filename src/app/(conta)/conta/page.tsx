@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart3, ChevronRight, Bot, CreditCard, Globe, GraduationCap, ImageIcon, Megaphone, Share2, ShoppingBag, Smartphone, Store, Video } from "lucide-react";
 import { statusAssinatura } from "@/lib/billing/assinaturas";
-import { requireAuthenticatedProfile } from "@/lib/auth";
+import { getAuthenticatedEmail, requireAuthenticatedProfile } from "@/lib/auth";
+import { ehAdminPlataforma, vincularBriefsSemContaPorEmail } from "@/lib/conta/briefs";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 export const metadata: Metadata = { title: "Minha conta", robots: { index: false, follow: false } };
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "Minha conta", robots: { index: false
 export default async function ContaHomePage() {
   const profile = await requireAuthenticatedProfile();
   const service = createSupabaseServiceClient();
+  // Pedidos lançados com o e-mail do cliente e sem conta entram na conta dele.
+  await vincularBriefsSemContaPorEmail(service, profile.id, await getAuthenticatedEmail());
   const [lojas, briefs, compras, assinaturas] = await Promise.all([
     service.from("store_members").select("store_id", { count: "exact", head: true }).eq("user_id", profile.id),
     service.from("service_briefs").select("kind").eq("user_id", profile.id),
@@ -22,10 +25,20 @@ export default async function ContaHomePage() {
     ["aguardando_pagamento", "atrasada", "suspensa"].includes(statusAssinatura(a, today))
   ).length;
   const count = (kind: string) => (briefs.data ?? []).filter((b) => b.kind === kind).length;
+  // Admin: o card Meus sites conta também os sites cadastrados sem conta de
+  // cliente, igual à lista de /conta/sites (sem duplicar os dele).
+  let totalSites = count("site");
+  if (await ehAdminPlataforma(service, profile.id)) {
+    const { count: todos } = await service
+      .from("service_briefs")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "site");
+    totalSites = Math.max(totalSites, todos ?? totalSites);
+  }
 
   const cards = [
     { href: "/conta/lojas", label: "Minhas lojas", value: lojas.count ?? 0, icon: Store },
-    { href: "/conta/sites", label: "Meus sites", value: count("site"), icon: Globe },
+    { href: "/conta/sites", label: "Meus sites", value: totalSites, icon: Globe },
     { href: "/conta/imagens", label: "Minhas imagens", value: count("imagens"), icon: ImageIcon },
     { href: "/conta/videos", label: "Meus vídeos", value: count("videos"), icon: Video },
     { href: "/conta/redes-sociais", label: "Redes sociais", value: count("redes-sociais"), icon: Share2 },

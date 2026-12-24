@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireAuthenticatedProfile } from "@/lib/auth";
+import { getAuthenticatedEmail, requireAuthenticatedProfile } from "@/lib/auth";
+import { ehAdminPlataforma, mesclarBriefsSemDuplicar, vincularBriefsSemContaPorEmail } from "@/lib/conta/briefs";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { BRIEF_STATUS_LABEL, type BriefKind, type BriefStatus } from "@/lib/briefing/schema";
 import ShareLinkButtons from "@/components/conta/ShareLinkButtons";
@@ -115,12 +116,29 @@ function Etapas({ status }: { status: string }) {
 export default async function MeusPedidosServico({ kind }: { kind: BriefKind }) {
   const profile = await requireAuthenticatedProfile();
   const service = createSupabaseServiceClient();
-  const { data: briefs } = await service
+  // Site/pedido cadastrado pelo admin com o e-mail do cliente e sem conta:
+  // vincula à conta logada (mesmo e-mail) para aparecer aqui, sem duplicar.
+  await vincularBriefsSemContaPorEmail(service, profile.id, await getAuthenticatedEmail());
+  const selectBriefs = "id, description, business, status, references_text, deadline, site_slug, released_at, created_at";
+  const { data: meusBriefs } = await service
     .from("service_briefs")
-    .select("id, description, business, status, references_text, deadline, site_slug, released_at, created_at")
+    .select(selectBriefs)
     .eq("user_id", profile.id)
     .eq("kind", kind)
     .order("created_at", { ascending: false });
+  // Admin da plataforma também vê em Minha conta → Sites os sites já
+  // cadastrados/liberados ainda sem conta de cliente (ex.: site dele mesmo
+  // lançado pelo painel). Só leitura nesta lista: nada é transferido nem
+  // duplicado; quando o cliente entra com o e-mail, o site passa a ser dele.
+  let briefs = meusBriefs ?? [];
+  if (kind === "site" && (await ehAdminPlataforma(service, profile.id))) {
+    const { data: todosSites } = await service
+      .from("service_briefs")
+      .select(selectBriefs)
+      .eq("kind", "site")
+      .order("created_at", { ascending: false });
+    briefs = mesclarBriefsSemDuplicar(briefs, todosSites ?? []);
+  }
   const ids = (briefs ?? []).map((b) => b.id);
   const { data: files } = ids.length
     ? await service.from("brief_files").select("id, brief_id, kind, url, media_type, name").in("brief_id", ids).order("created_at")

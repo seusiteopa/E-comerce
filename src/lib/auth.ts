@@ -48,6 +48,13 @@ export async function requireAuthenticatedProfile(): Promise<ProfileRow> {
   return profile as ProfileRow;
 }
 
+/** E-mail da conta logada (auth), para vincular pedidos cadastrados com ele. */
+export async function getAuthenticatedEmail(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.email ?? null;
+}
+
 /**
  * Exige sessão E que a pessoa seja membro da loja aberta agora (dono,
  * gerente ou equipe) ou dono da plataforma. A loja vem do endereço da
