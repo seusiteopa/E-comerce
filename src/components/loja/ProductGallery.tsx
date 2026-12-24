@@ -17,7 +17,7 @@ export default function ProductGallery({ media, productName }: { media: GalleryM
   if (!active) return null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 max-w-full flex-col gap-3">
       <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-line bg-paper shadow-sm">
         {active.mediaType === "video" ? (
           <video
@@ -43,7 +43,7 @@ export default function ProductGallery({ media, productName }: { media: GalleryM
       </div>
 
       {media.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
           {media.map((item, index) => (
             <button
               key={`${item.url}-${index}`}

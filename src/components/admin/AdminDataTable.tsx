@@ -23,7 +23,7 @@ export default function AdminDataTable<T extends { id: string }>({
   return (
     <>
       {/* Tabela — telas médias/largas */}
-      <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface sm:block">
+      <div className="hidden min-w-0 max-w-full overflow-x-auto rounded-xl border border-line bg-surface sm:block">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-paper">
@@ -49,15 +49,15 @@ export default function AdminDataTable<T extends { id: string }>({
       </div>
 
       {/* Cartões empilhados — mobile (Etapa 5: evita rolagem horizontal forçada) */}
-      <div className="flex flex-col gap-3 sm:hidden">
+      <div className="flex min-w-0 flex-col gap-3 sm:hidden">
         {rows.map((row) => (
-          <div key={row.id} className="rounded-xl border border-line bg-surface p-4">
+          <div key={row.id} className="min-w-0 rounded-xl border border-line bg-surface p-4">
             {columns
               .filter((c) => c.primary)
               .map((col) => (
                 <div key={col.header} className="mb-2 last:mb-0">
                   <span className="font-mono-label block text-[10px] uppercase text-ink-soft">{col.header}</span>
-                  <span className="text-sm text-ink">{col.cell(row)}</span>
+                  <span className="break-words text-sm text-ink">{col.cell(row)}</span>
                 </div>
               ))}
           </div>

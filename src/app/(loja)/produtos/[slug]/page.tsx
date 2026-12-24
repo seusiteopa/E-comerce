@@ -109,9 +109,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <>
-      <section className="bg-paper py-16 sm:py-20">
+      <section className="overflow-x-clip bg-paper py-10 sm:py-20">
         <Container className="max-w-5xl">
-          <nav aria-label="Trilha de navegação" className="text-xs text-ink-soft">
+          <nav aria-label="Trilha de navegação" className="flex flex-wrap items-center text-xs text-ink-soft">
             <StoreLink href="/produtos" className="hover:text-navy">Produtos</StoreLink>
             <span className="mx-2">/</span>
             <span>{category?.name}</span>
@@ -128,11 +128,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <CategoryBadge label={category?.name ?? ""} />
               </div>
 
-              <h1 className="mt-4 text-3xl font-semibold leading-tight text-ink sm:text-4xl">{product.name}</h1>
+              <h1 className="mt-4 break-words text-3xl font-semibold leading-tight text-ink sm:text-4xl">{product.name}</h1>
               <div className="mt-3">
                 <PriceTag price={product.price} promoPrice={product.promoPrice} size="lg" />
               </div>
-              <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-ink-soft">{description}</p>
+              <p className="mt-4 whitespace-pre-line break-words text-base leading-relaxed text-ink-soft">{description}</p>
 
               <div className="mt-6">
                 <ProductBadges product={product} variant="page" />
@@ -200,7 +200,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       )}
 
       {relatedProducts.length > 0 && (
-        <section className="bg-surface py-16 sm:py-20">
+        <section className="overflow-x-clip bg-surface py-16 sm:py-20">
           <Container>
             <h2 className="text-2xl font-semibold text-ink">Produtos relacionados</h2>
             <div className="mt-8 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">

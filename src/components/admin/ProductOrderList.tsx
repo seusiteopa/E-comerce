@@ -55,13 +55,13 @@ export default function ProductOrderList({ products: initial }: { products: Orde
   if (products.length === 0) return null;
 
   return (
-    <section className="mb-8 rounded-2xl border border-line bg-surface p-5">
+    <section className="mb-8 min-w-0 max-w-full rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <h2 className="text-base font-semibold text-ink">Ordem da vitrine</h2>
       <p className="mt-1 text-sm text-ink-soft">
         Arraste os produtos (ou use as setas) para definir a ordem dos destaques e da vitrine. A ordem salva aqui é a
         ordem exibida na loja.
       </p>
-      <ul className="mt-4 flex flex-col gap-2">
+      <ul className="mt-4 flex min-w-0 flex-col gap-2">
         {products.map((product, index) => (
           <li
             key={product.id}
@@ -70,7 +70,7 @@ export default function ProductOrderList({ products: initial }: { products: Orde
             onDragEnd={() => setDragId(null)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => dropOn(product.id)}
-            className={`flex items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2 transition ${
+            className={`flex min-w-0 items-center gap-2 rounded-xl sm:gap-3 border border-line bg-paper px-3 py-2 transition ${
               dragId === product.id ? "opacity-50" : ""
             }`}
           >

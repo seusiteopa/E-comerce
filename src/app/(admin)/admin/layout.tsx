@@ -29,9 +29,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <StoreBaseProvider value={base}>
-      <div className="flex min-h-screen">
+      <div className="flex min-h-screen w-full min-w-0">
         <AdminSidebar isPlatformAdmin={isPlatformAdmin} />
-        <div className="flex-1">
+        {/* min-w-0: sem isso o item flex nao encolhe abaixo da largura minima do conteudo (nome de produto truncado/tabela) e a tela fica cortada no celular. */}
+        <div className="min-w-0 flex-1">
           <AdminMobileNav isPlatformAdmin={isPlatformAdmin} />
           <CobrancaAbertaAviso />
           {children}

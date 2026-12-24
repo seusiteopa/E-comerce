@@ -13,15 +13,15 @@ export default function Header({ logoUrl, siteName, user }: { logoUrl?: string; 
 
   return (
     <header className="border-b border-line bg-surface/95 shadow-sm backdrop-blur">
-      <Container className="relative flex h-16 items-center justify-between gap-4">
-        <StoreLink href="/" className="flex shrink-0 items-center gap-3">
+      <Container className="relative flex h-16 min-w-0 items-center justify-between gap-2 sm:gap-4">
+        <StoreLink href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
           {logoUrl ? (
-            <Image src={logoUrl} alt={resolvedName} width={64} height={36} priority className="h-9 w-auto object-contain" />
+            <Image src={logoUrl} alt={resolvedName} width={64} height={36} priority className="h-9 w-auto shrink-0 object-contain" />
           ) : (
-            <Image src="/brand/vecorion-icone-navy-transparente.png" alt={resolvedName} width={64} height={36} priority className="h-9 w-auto" />
+            <Image src="/brand/vecorion-icone-navy-transparente.png" alt={resolvedName} width={64} height={36} priority className="h-9 w-auto shrink-0" />
           )}
-          <span className="h-4 w-px bg-line" aria-hidden="true" />
-          <span className="truncate text-sm font-medium text-ink-soft">{resolvedName}</span>
+          <span className="h-4 w-px shrink-0 bg-line" aria-hidden="true" />
+          <span className="min-w-0 truncate text-sm font-medium text-ink-soft">{resolvedName}</span>
         </StoreLink>
 
         <form action="/busca" className="hidden max-w-md flex-1 items-center gap-2 rounded-full border border-line px-4 py-2 lg:flex">
