@@ -170,7 +170,7 @@ jobs:
           APK_CALLBACK_SECRET: ${{ secrets.APK_CALLBACK_SECRET }}
         run: |
           ARQUIVO="${PACKAGE_ID}.apk"
-          cp app-release-signed.apk "$ARQUIVO"
+          ls -la *.apk; cp app-release-unsigned.apk "$ARQUIVO" || cp app-release-signed.apk "$ARQUIVO"
           TAG="apk-${PACKAGE_ID}-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" "$ARQUIVO" \
             --repo "$GITHUB_REPOSITORY" \
