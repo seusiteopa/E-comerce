@@ -13,9 +13,9 @@
 //
 // Versionamento simples: mudar CACHE_VERSION invalida o cache antigo no
 // próximo deploy.
-// v4 (23/12/2026, noite): manifests ganharam identidade nova para separar
-// app do sistema e app da loja; subir a versão limpa o cache antigo.
-const CACHE_VERSION = "v4";
+// v5 (23/12/2026, noite): home da loja declarava o manifest do sistema e
+// a loja abria dentro do app do sistema; identidades v2 + cache novo.
+const CACHE_VERSION = "v5";
 const CACHE_NAME = `vecorion-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 

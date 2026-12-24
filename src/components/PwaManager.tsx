@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { deveAbrirForaDoAppInstalado } from "@/lib/apps/aplicativos";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -45,19 +46,23 @@ export default function PwaManager() {
     }).catch(() => {});
   }, []);
 
-  // Trava anti-captura (23/12/2026): dentro de um aplicativo instalado
-  // (tela cheia), link para FORA da área dele nunca navega por dentro —
-  // a navegação interna do Next furaria o escopo do manifest e a loja
-  // abriria dentro do app do sistema (e vice-versa). Força abertura fora:
-  // navegador ou aplicativo próprio do destino.
+  // Trava anti-captura: dentro de um aplicativo instalado (tela cheia),
+  // link para fora da área dele nunca navega por dentro — a navegação
+  // interna do Next furaria o escopo do manifest e a loja abriria dentro
+  // do app do sistema. Vale de qualquer tela (conta, painel, home,
+  // vitrine, outra loja) e também para link target="_blank", que o
+  // aplicativo antigo de escopo "/" ainda capturava. Abrindo fora, o
+  // Android entrega para o aplicativo da própria loja, se a pessoa tiver,
+  // ou para o navegador — nunca para o app do sistema.
   useEffect(() => {
     const aoClicar = (event: MouseEvent) => {
       const instalado =
         window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
       if (!instalado || event.defaultPrevented) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!link || link.target === "_blank") return;
+      if (!link || link.hasAttribute("download")) return;
       let destino: URL;
       try {
         destino = new URL(link.href, window.location.href);
@@ -65,21 +70,8 @@ export default function PwaManager() {
         return;
       }
       if (destino.origin !== window.location.origin) return;
-      const atual = window.location.pathname;
-      const alvo = destino.pathname;
-      const areaSistema = (p: string) =>
-        p.startsWith("/conta") || p.startsWith("/plataforma") || p.startsWith("/admin");
-      const lojaAtual = atual.match(/^\/lojas\/([a-z0-9-]+)/)?.[1];
-      const appAtual = atual.match(/^\/app\/([a-z0-9-]+)/)?.[1];
-      const dentroDaArea = lojaAtual
-        ? alvo.startsWith(`/lojas/${lojaAtual}`)
-        : appAtual
-          ? alvo.startsWith(`/app/${appAtual}`)
-          : areaSistema(atual)
-            ? // Painel da loja continua dentro do app do sistema; vitrine, não.
-              areaSistema(alvo) || /^\/lojas\/[a-z0-9-]+\/admin(\/|$)/.test(alvo)
-            : true;
-      if (dentroDaArea) return;
+      if (destino.pathname === window.location.pathname && destino.hash) return;
+      if (!deveAbrirForaDoAppInstalado(window.location.pathname, destino.pathname)) return;
       event.preventDefault();
       event.stopPropagation();
       window.open(destino.href, "_blank", "noopener,noreferrer");

@@ -81,9 +81,11 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: base || "/",
     },
-    // App do sistema Vecorion (Etapa 5). As páginas da loja e do aplicativo
-    // do cliente trocam pelo manifest da própria loja/app no layout delas.
-    manifest: "/pwa/sistema.webmanifest",
+    // SEM manifest aqui: página pública (home, serviços, vitrine, login)
+    // não é o aplicativo do sistema. Cada área declara o seu: conta,
+    // painel e plataforma = sistema; loja = manifest da própria loja;
+    // app do cliente = manifest dele. Manifest do sistema na página da
+    // loja fazia a loja abrir dentro do app do sistema.
     icons: {
       icon: [
         { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -113,11 +115,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: {
       index: true,
       follow: true,
-    },
-    appleWebApp: {
-      capable: true,
-      title: storeName,
-      statusBarStyle: "black-translucent",
     },
   };
 }

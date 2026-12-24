@@ -13,6 +13,7 @@ import { requirePlatformAdmin } from "@/lib/platform";
 export const metadata: Metadata = {
   title: "Vecorion Admin",
   manifest: "/pwa/sistema.webmanifest",
+  appleWebApp: { capable: true, title: "Vecorion", statusBarStyle: "black-translucent" },
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

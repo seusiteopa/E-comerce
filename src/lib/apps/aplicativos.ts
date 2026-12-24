@@ -64,18 +64,18 @@ export function nomeCurtoApp(nome: string): string {
 /** App do sistema: abre na área do cliente, em tela cheia, identidade Vecorion. */
 export function manifestSistema(): WebManifest {
   return {
-    // Identidade NOVA (23/12/2026, noite): o ícone instalado antes da
+    // Identidade NOVA v2 (23/12/2026, noite): o ícone instalado antes da
     // separação de escopos ficou com scope "/" no celular e o Chrome NÃO
     // atualiza scope/id de aplicativo já instalado — ele capturava a loja
     // pra dentro do app do sistema. Com id novo, instalar de novo cria o
     // aplicativo certo (escopo só /conta); o ícone antigo deve ser apagado.
-    id: "/conta?app=sistema",
+    id: "/conta?app=sistema2",
     name: "Vecorion",
     short_name: "Vecorion",
     description:
       "Aplicativo Vecorion: sua conta, lojas, sites, criações, compras, assinaturas e dados num só lugar.",
     lang: "pt-BR",
-    start_url: "/conta?app=sistema",
+    start_url: "/conta?app=sistema2",
     // Escopo só da conta: loja pública abre no navegador ou no app próprio da loja, nunca dentro do app do sistema.
     scope: "/conta",
     display: "standalone",
@@ -116,12 +116,12 @@ export function manifestLoja(params: {
   return {
     // Identidade nova (ver manifestSistema): força instalação separada do
     // ícone antigo que abria dentro do app do sistema.
-    id: `${base}?app=loja`,
+    id: `${base}?app=loja2`,
     name: params.nome,
     short_name: nomeCurtoApp(params.nome),
     description: params.descricao?.trim() || `Compre na ${params.nome} pelo aplicativo.`,
     lang: "pt-BR",
-    start_url: `${base}?app=loja`,
+    start_url: `${base}?app=loja2`,
     scope: base,
     display: "standalone",
     // Link da loja abre no aplicativo da loja (nunca no do sistema).
@@ -150,12 +150,12 @@ export function manifestAppCliente(params: {
   iconUrl?: string | null;
 }): WebManifest {
   return {
-    id: `/app/${params.slug}?app=cliente`,
+    id: `/app/${params.slug}?app=cliente2`,
     name: params.nome,
     short_name: nomeCurtoApp(params.nome),
     description: `Aplicativo da ${params.nome}, dentro do sistema Vecorion.`,
     lang: "pt-BR",
-    start_url: `/app/${params.slug}?app=cliente`,
+    start_url: `/app/${params.slug}?app=cliente2`,
     scope: `/app/${params.slug}`,
     display: "standalone",
     handle_links: "preferred",
@@ -170,6 +170,55 @@ export function manifestAppCliente(params: {
         ]
       : ICONES_VECORION,
   };
+}
+
+
+/** Slug da vitrine pública em /lojas/<slug>/...; painel (/admin) não é vitrine. */
+export function slugLojaPublica(pathname: string): string | null {
+  const m = pathname.match(/^\/lojas\/([a-z0-9-]+)(\/.*)?$/);
+  if (!m) return null;
+  const resto = m[2] ?? "";
+  if (resto === "/admin" || resto.startsWith("/admin/")) return null;
+  return m[1];
+}
+
+function areaSistema(pathname: string): boolean {
+  return (
+    pathname === "/conta" || pathname.startsWith("/conta/") ||
+    pathname === "/plataforma" || pathname.startsWith("/plataforma/") ||
+    pathname === "/admin" || pathname.startsWith("/admin/") ||
+    pathname === "/parceiro" || pathname.startsWith("/parceiro/") ||
+    /^\/lojas\/[a-z0-9-]+\/admin(\/|$)/.test(pathname)
+  );
+}
+
+/**
+ * Dentro de um aplicativo instalado, este destino tem de abrir FORA dele?
+ * Regra do Fabricio: loja abre no aplicativo da própria loja (se a pessoa
+ * tiver) ou no navegador — nunca dentro do app do sistema Vecorion, seja
+ * qual for a loja. Vale também ao contrário (sistema não abre dentro do
+ * app da loja) e entre lojas diferentes. Navegação dentro da mesma loja,
+ * do mesmo app de cliente e dentro das áreas do sistema continua dentro.
+ */
+export function deveAbrirForaDoAppInstalado(atual: string, alvo: string): boolean {
+  const lojaAlvo = slugLojaPublica(alvo);
+  if (lojaAlvo) return slugLojaPublica(atual) !== lojaAlvo;
+  if (alvo === "/vitrine" || alvo.startsWith("/vitrine/")) {
+    return !(atual === "/vitrine" || atual.startsWith("/vitrine/"));
+  }
+  const appAlvo = alvo.match(/^\/app\/([a-z0-9-]+)/)?.[1];
+  if (appAlvo) return atual.match(/^\/app\/([a-z0-9-]+)/)?.[1] !== appAlvo;
+  const siteAlvo = alvo.match(/^\/sites\/([a-z0-9-]+)/)?.[1];
+  if (siteAlvo) return atual.match(/^\/sites\/([a-z0-9-]+)/)?.[1] !== siteAlvo;
+  if (areaSistema(alvo)) {
+    // Painel/conta só ficam dentro a partir do próprio sistema (ou da web
+    // pública da plataforma); a partir de uma loja/app, abrem fora dela.
+    return Boolean(slugLojaPublica(atual)) || atual.startsWith("/app/") ||
+      atual === "/vitrine" || atual.startsWith("/vitrine/") || atual.startsWith("/sites/");
+  }
+  // Página pública da plataforma (home, serviços, login...): fora do app
+  // da loja/app do cliente; dentro do app do sistema pode ficar.
+  return Boolean(slugLojaPublica(atual)) || atual.startsWith("/app/");
 }
 
 export type AppEstado =

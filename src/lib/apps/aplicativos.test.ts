@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   appLiberado,
+  deveAbrirForaDoAppInstalado,
+  slugLojaPublica,
   estadoDoApp,
   instrucoesDns,
   manifestAppCliente,
@@ -15,8 +17,8 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
   it("app do sistema abre na área do cliente, tela cheia, identidade Vecorion", () => {
     const m = manifestSistema();
     expect(m.name).toBe("Vecorion");
-    expect(m.start_url).toBe("/conta?app=sistema");
-    expect(m.id).toBe("/conta?app=sistema"); // identidade nova: ícone antigo tinha escopo "/"
+    expect(m.start_url).toBe("/conta?app=sistema2");
+    expect(m.id).toBe("/conta?app=sistema2"); // identidade nova: ícone antigo tinha escopo "/"
     expect(m.scope).toBe("/conta"); // loja nunca dentro do app do sistema
     expect(m.handle_links).toBe("not-preferred"); // sistema nunca captura link da loja
     expect(m.display).toBe("standalone");
@@ -27,9 +29,9 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
   it("app da loja (modelo Loja Vecorion) usa nome e endereço da loja", () => {
     const m = manifestLoja({ slug: "vecorion", nome: "Loja Vecorion", logoUrl: null });
     expect(m.name).toBe("Loja Vecorion");
-    expect(m.start_url).toBe("/lojas/vecorion?app=loja");
+    expect(m.start_url).toBe("/lojas/vecorion?app=loja2");
     expect(m.scope).toBe("/lojas/vecorion");
-    expect(m.id).toBe("/lojas/vecorion?app=loja");
+    expect(m.id).toBe("/lojas/vecorion?app=loja2");
     expect(m.handle_links).toBe("preferred"); // link da loja abre no app da loja
     expect(m.id).not.toBe(manifestSistema().id);
     expect(m.scope).not.toBe(manifestSistema().scope);
@@ -37,7 +39,7 @@ describe("manifests dos aplicativos (Etapa 5)", () => {
 
   it("app do cliente usa ícone/nome da loja ou site dele", () => {
     const m = manifestAppCliente({ slug: "minha-loja-ab12", nome: "Minha Loja", iconUrl: "https://x/logo.png" });
-    expect(m.start_url).toBe("/app/minha-loja-ab12?app=cliente");
+    expect(m.start_url).toBe("/app/minha-loja-ab12?app=cliente2");
     expect(m.scope).toBe("/app/minha-loja-ab12");
     expect(m.handle_links).toBe("preferred");
     expect(m.icons[0].src).toBe("https://x/logo.png");
@@ -82,5 +84,24 @@ describe("slug e domínio próprio", () => {
   it("instruções DNS apontam www para o sistema Vecorion", () => {
     const registros = instrucoesDns("minhaloja.com.br");
     expect(registros[0]).toMatchObject({ tipo: "CNAME", nome: "www", valor: "vecorion.netlify.app" });
+  });
+});
+
+describe("loja nunca abre dentro do app do sistema", () => {
+  it("vitrine de qualquer loja sai do sistema, da home, do painel e de outra loja", () => {
+    expect(slugLojaPublica("/lojas/vecorion/produtos/x")).toBe("vecorion");
+    expect(slugLojaPublica("/lojas/vecorion/admin")).toBeNull();
+    for (const atual of ["/conta", "/conta/lojas", "/plataforma/lojas/vecorion", "/admin", "/", "/servicos", "/vitrine", "/parceiro", "/lojas/pama-kakis", "/lojas/vecorion/admin", "/app/pama-kakis-x1"]) {
+      expect(deveAbrirForaDoAppInstalado(atual, "/lojas/vecorion")).toBe(true);
+      expect(deveAbrirForaDoAppInstalado(atual, "/lojas/qualquer-loja/produtos/x")).toBe(true);
+    }
+  });
+  it("dentro da mesma loja continua dentro; painel continua no sistema", () => {
+    expect(deveAbrirForaDoAppInstalado("/lojas/vecorion", "/lojas/vecorion/carrinho")).toBe(false);
+    expect(deveAbrirForaDoAppInstalado("/conta/lojas", "/lojas/vecorion/admin")).toBe(false);
+    expect(deveAbrirForaDoAppInstalado("/conta", "/plataforma/briefings")).toBe(false);
+    expect(deveAbrirForaDoAppInstalado("/lojas/vecorion", "/conta")).toBe(true);
+    expect(deveAbrirForaDoAppInstalado("/conta/apps", "/app/minha-loja-x1")).toBe(true);
+    expect(deveAbrirForaDoAppInstalado("/conta", "/vitrine")).toBe(true);
   });
 });

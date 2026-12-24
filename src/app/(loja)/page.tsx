@@ -20,12 +20,20 @@ import StoreStatusNotice from "@/components/loja/StoreStatusNotice";
 
 /** Prévia da home: a mesma do layout raiz, com o vídeo do primeiro banner principal (se houver). */
 export async function generateMetadata(): Promise<Metadata> {
-  const base = await rootMetadata();
+  const [base, store] = await Promise.all([rootMetadata(), getCurrentStore()]);
+  // A home da loja usa o manifest DA LOJA (nunca o do sistema): sem isto,
+  // o metadata da raiz sobrescrevia o layout da loja e a loja abria
+  // dentro do aplicativo do sistema Vecorion.
+  const comManifestDaLoja: Metadata = {
+    ...base,
+    manifest: `/pwa/loja/${store.slug}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: store.name, statusBarStyle: "black-translucent" },
+  };
   const banners = await getActiveBanners("principal").catch(() => []);
   const video = pickShareVideo(banners.map((b) => ({ url: b.image_url, media_type: b.media_type, display_order: b.display_order })));
-  if (!video) return base;
+  if (!video) return comManifestDaLoja;
   return {
-    ...base,
+    ...comManifestDaLoja,
     openGraph: {
       ...(base.openGraph ?? {}),
       videos: [{ url: video, type: "video/mp4" }],

@@ -56,7 +56,7 @@ export default function AdminSidebar({ isPlatformAdmin = false }: { isPlatformAd
             <Shield size={17} aria-hidden="true" />
             Painel da plataforma
           </a>
-          <a href="/lojas/vecorion" className="mx-4 mb-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-paper hover:text-ink">
+          <a href="/lojas/vecorion" target="_blank" rel="noopener noreferrer" className="mx-4 mb-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-paper hover:text-ink">
             <Store size={17} aria-hidden="true" />
             Loja da Vecorion
           </a>

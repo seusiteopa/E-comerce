@@ -15,7 +15,12 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { diasAtrasIso } from "@/lib/analytics/record";
 
-export const metadata: Metadata = { title: "Área da agência", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Área da agência",
+  robots: { index: false, follow: false },
+  manifest: "/pwa/sistema.webmanifest",
+  appleWebApp: { capable: true, title: "Vecorion", statusBarStyle: "black-translucent" },
+};
 export const dynamic = "force-dynamic";
 
 const STATUS_VINCULO: Record<string, { label: string; classe: string }> = {
@@ -263,7 +268,7 @@ export default async function ParceiroPage() {
                             <a href={`/lojas/${l.slug}/admin`} className="font-semibold text-navy underline">
                               Painel da loja (produtos, banners, configuração)
                             </a>
-                            <a href={`/lojas/${l.slug}`} className="font-semibold text-navy underline">
+                            <a href={`/lojas/${l.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline">
                               Ver loja
                             </a>
                           </div>
@@ -279,7 +284,7 @@ export default async function ParceiroPage() {
                             <span className="text-xs font-normal text-ink-soft">({p.status})</span>
                           </p>
                           {p.delivery_url && (
-                            <a href={p.delivery_url} className="mt-1 inline-block font-semibold text-navy underline">
+                            <a href={p.delivery_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-navy underline">
                               Abrir entrega
                             </a>
                           )}

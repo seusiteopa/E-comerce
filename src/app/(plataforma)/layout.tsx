@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requirePlatformPage } from "@/lib/platform";
 import PlataformaAlertas from "@/components/plataforma/PlataformaAlertas";
 import PlataformaNav from "@/components/plataforma/PlataformaNav";
+
+// Painel da plataforma = app do sistema Vecorion (mesmo manifest da conta).
+export const metadata: Metadata = {
+  manifest: "/pwa/sistema.webmanifest",
+  appleWebApp: { capable: true, title: "Vecorion", statusBarStyle: "black-translucent" },
+};
 
 /** Segunda camada de proteção: nada da plataforma é mostrado a quem não for o dono. */
 export default async function PlataformaLayout({ children }: { children: React.ReactNode }) {

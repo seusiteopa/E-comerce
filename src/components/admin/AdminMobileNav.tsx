@@ -90,6 +90,8 @@ export default function AdminMobileNav({ isPlatformAdmin = false }: { isPlatform
           })}
           <StoreLink
             href="/"
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={() => setOpen(false)}
             className="mt-2 flex items-center gap-3 rounded-lg border-t border-line px-3 pt-4 text-sm font-medium text-ink-soft hover:text-ink"
           >
@@ -106,6 +108,8 @@ export default function AdminMobileNav({ isPlatformAdmin = false }: { isPlatform
               </a>
               <a
                 href="/lojas/vecorion"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="mt-2 flex items-center gap-3 rounded-lg border-t border-line px-3 pt-4 text-sm font-medium text-ink-soft hover:text-ink"
               >
                 Loja da Vecorion

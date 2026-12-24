@@ -9,7 +9,7 @@ export default async function AdminHeader({ title }: { title: string }) {
         <StoreLink href="/admin" className="truncate text-xs text-ink-soft hover:underline">Painel de {store.name}</StoreLink>
         <h1 className="truncate text-lg font-semibold text-ink">{title}</h1>
       </div>
-      <a href={`/lojas/${store.slug}`} className="shrink-0 text-xs font-medium text-navy hover:underline">
+      <a href={`/lojas/${store.slug}`} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-medium text-navy hover:underline">
         Ver loja
       </a>
     </header>
