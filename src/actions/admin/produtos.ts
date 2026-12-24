@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store/current";
+import { resolveCategoryType } from "@/lib/store/product-types";
 import { requireAdminProfile, ForbiddenError, UnauthorizedError } from "@/lib/auth";
 import { productAdminSchema } from "@/lib/validation/admin-schemas";
 import { ActionResult, actionSuccess, actionError } from "@/lib/action-result";
@@ -35,9 +36,10 @@ export async function createProductAction(formData: FormData): Promise<ActionRes
     return actionError("Acesso restrito ao painel administrativo.");
   }
 
+  const store = await getCurrentStore();
   const raw = {
     name: formData.get("name") as string,
-    type: formData.get("type") as string,
+    type: resolveCategoryType(store.store_type, formData.get("type") as string | null),
     categorySlug: formData.get("categorySlug") as string,
     newCategoryName: (formData.get("newCategoryName") as string) || undefined,
     shortDescription: (formData.get("shortDescription") as string) || undefined,
@@ -55,7 +57,7 @@ export async function createProductAction(formData: FormData): Promise<ActionRes
   }
 
   const supabase = await createSupabaseServerClient();
-  const { id: storeId } = await getCurrentStore();
+  const { id: storeId } = store;
   const slug = slugify(parsed.data.name);
 
   let categorySlug = parsed.data.categorySlug;
@@ -183,9 +185,10 @@ export async function updateProductAction(productId: string, formData: FormData)
     return actionError("Acesso restrito ao painel administrativo.");
   }
 
+  const store = await getCurrentStore();
   const raw = {
     name: formData.get("name") as string,
-    type: formData.get("type") as string,
+    type: resolveCategoryType(store.store_type, formData.get("type") as string | null),
     categorySlug: formData.get("categorySlug") as string,
     newCategoryName: (formData.get("newCategoryName") as string) || undefined,
     shortDescription: (formData.get("shortDescription") as string) || undefined,
@@ -203,7 +206,7 @@ export async function updateProductAction(productId: string, formData: FormData)
   }
 
   const supabase = await createSupabaseServerClient();
-  const { id: storeId } = await getCurrentStore();
+  const { id: storeId } = store;
 
   // O produto precisa pertencer a ESTA loja — nunca confiar só no id vindo do navegador.
   const { data: ownedProduct } = await supabase

@@ -173,6 +173,7 @@ export default function ProductForm({
             {allowedTypes.includes("fisico") && <option value="fisico">Físico</option>}
             {allowedTypes.includes("digital") && <option value="digital">{storeType === "curso" ? "Curso (vídeos e aulas)" : "Digital"}</option>}
           </select>
+          {allowedTypes.length === 1 && <input type="hidden" name="type" value={type} />}
         </div>
         <div>
           <label htmlFor="categorySlug" className="text-sm font-medium text-ink">Categoria</label>
