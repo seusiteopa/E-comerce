@@ -170,7 +170,7 @@ jobs:
           APK_CALLBACK_SECRET: ${{ secrets.APK_CALLBACK_SECRET }}
         run: |
           ARQUIVO="${PACKAGE_ID}.apk"
-          ls -la *.apk; cp app-release-unsigned.apk "$ARQUIVO" || cp app-release-signed.apk "$ARQUIVO"
+          APK=$(ls app-release-unsigned-aligned.apk app-release-signed.apk app-release-unsigned.apk 2>/dev/null | head -1); echo usando $APK; $ANDROID_HOME/build-tools/34.0.0/apksigner sign --ks android.keystore --ks-pass pass:$BUBBLEWRAP_KEYSTORE_PASSWORD --ks-key-alias vecorion --key-pass pass:$BUBBLEWRAP_KEY_PASSWORD --out "$ARQUIVO" "$APK"
           TAG="apk-${PACKAGE_ID}-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" "$ARQUIVO" \
             --repo "$GITHUB_REPOSITORY" \
