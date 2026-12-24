@@ -161,7 +161,7 @@ jobs:
         working-directory: apk-build
         run: |
           bubblewrap update --skipVersionUpgrade
-          yes y | script -qec "bubblewrap build --skipPwaValidation" /dev/null
+          timeout 600 script -qec "bubblewrap build --skipPwaValidation --skipSigning" /dev/null || (echo RETENTANDO; timeout 600 script -qec "bubblewrap build --skipPwaValidation --skipSigning" /dev/null)
 
       - name: Publicar o APK em Release e avisar o sistema
         working-directory: apk-build
