@@ -169,7 +169,7 @@ async function salvarArquivosDoSite(
 ): Promise<ActionResult> {
   if (!idSchema.safeParse(briefId).success) return actionError("Dados inválidos.");
   const slug = slugInput.trim().toLowerCase();
-  const { validarArquivosSite, normalizarCaminhoSite, tipoDoArquivo } = await import("@/lib/sites/arquivos");
+  const { validarArquivosSite, normalizarCaminhoSite, tipoDoArquivo, dividirConteudoSite } = await import("@/lib/sites/arquivos");
   const { SITE_SLUG_RE } = await import("@/lib/sites/entrega");
   if (slug.length < 3 || slug.length > 60 || !SITE_SLUG_RE.test(slug)) {
     return actionError("Endereço inválido: use letras minúsculas, números e hífen (3 a 60).");
@@ -205,34 +205,63 @@ async function salvarArquivosDoSite(
   const { data: otherBrief } = await service.from("service_briefs").select("id").eq("site_slug", slug).neq("id", briefId).maybeSingle();
   if (otherSite || otherBrief) return actionError("Este endereço já está em uso por outro site.");
 
-  const rows = files.map((f) => {
+  // Binário grande (mp4) em base64 numa linha só = payload gigante pro
+  // PostgREST e o salvamento falha; dividirConteudoSite quebra em pedaços
+  // de 400 mil caracteres (path#001, #002...), remontados ao servir.
+  const rows = files.flatMap((f) => {
     const path = normalizarCaminhoSite(f.path)!;
     const tipo = tipoDoArquivo(path)!;
-    return {
+    const size = tipo.base64 ? Math.floor((f.content.length * 3) / 4) : new TextEncoder().encode(f.content).length;
+    return dividirConteudoSite(path, f.content).map((parte) => ({
       brief_id: briefId,
-      path,
+      path: parte.path,
       content_type: tipo.contentType,
-      content: f.content,
+      content: parte.content,
       is_base64: tipo.base64,
-      size_bytes: tipo.base64 ? Math.floor((f.content.length * 3) / 4) : new TextEncoder().encode(f.content).length,
+      size_bytes: size,
       updated_at: new Date().toISOString(),
-    };
+    }));
   });
-  const { error: delError } = await service.from("site_files").delete().eq("brief_id", briefId);
-  if (delError) {
-    return actionError("Não foi possível salvar os arquivos. Se a migration 045 ainda não foi aplicada no Supabase, aplique e tente de novo.");
+  // Upsert um por vez, SEM apagar antes: se algo falhar no meio, o site
+  // antigo continua no ar. Linhas velhas que não vieram no conjunto novo
+  // são apagadas só depois que tudo salvou.
+  const { data: existentes, error: listError } = await service
+    .from("site_files")
+    .select("path")
+    .eq("brief_id", briefId);
+  if (listError) {
+    console.error("[site_files] listar falhou", listError.code, listError.message);
+    return actionError(`Não foi possível salvar os arquivos (código ${listError.code ?? "desconhecido"}). Tente de novo.`);
   }
-  // Um por vez: um insert único com vídeos em base64 vira um payload
-  // gigante pro Supabase e pode ser cortado no meio.
   for (const row of rows) {
-    const { error } = await service.from("site_files").insert(row);
-    if (error) return actionError("Não foi possível salvar os arquivos agora.");
+    const { error } = await service
+      .from("site_files")
+      .upsert(row, { onConflict: "brief_id,path" });
+    if (error) {
+      console.error("[site_files] upsert falhou", row.path, error.code, error.message);
+      return actionError(`Não foi possível salvar ${row.path.split("#")[0]} (código ${error.code ?? "desconhecido"}). Tente de novo.`);
+    }
   }
-  const index = rows.find((r) => r.path === "index.html");
-  await service
+  const novos = new Set(rows.map((r) => r.path));
+  const velhos = (existentes ?? []).map((r) => r.path).filter((p) => !novos.has(p));
+  if (velhos.length > 0) {
+    const { error: delError } = await service
+      .from("site_files")
+      .delete()
+      .eq("brief_id", briefId)
+      .in("path", velhos);
+    // Site novo já salvo; linha velha sobrando não derruba o salvamento.
+    if (delError) console.error("[site_files] apagar velhos falhou", delError.code, delError.message);
+  }
+  const index = files.find((f) => normalizarCaminhoSite(f.path) === "index.html");
+  const { error: briefError } = await service
     .from("service_briefs")
     .update({ site_slug: slug, delivery_html: index?.content ?? null })
     .eq("id", briefId);
+  if (briefError) {
+    console.error("[site_files] atualizar pedido falhou", briefError.code, briefError.message);
+    return actionError("Arquivos salvos, mas não foi possível vincular o endereço. Tente de novo.");
+  }
   refresh(briefId);
   return actionSuccess(undefined);
 }

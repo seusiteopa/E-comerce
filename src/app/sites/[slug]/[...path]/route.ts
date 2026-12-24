@@ -31,12 +31,25 @@ export async function GET(
     .eq("brief_id", brief.id)
     .eq("path", caminho)
     .maybeSingle();
-  if (!file) return new Response("Não encontrado", { status: 404 });
+  // Arquivo grande é guardado em pedaços (path#001, #002...): remonta.
+  let conteudo = file?.content ?? null;
+  let tipo = file;
+  if (!file) {
+    const { data: partes } = await service
+      .from("site_files")
+      .select("path, content, content_type, is_base64")
+      .eq("brief_id", brief.id)
+      .like("path", `${caminho}#%`)
+      .order("path", { ascending: true });
+    if (!partes || partes.length === 0) return new Response("Não encontrado", { status: 404 });
+    conteudo = partes.map((p) => p.content).join("");
+    tipo = partes[0];
+  }
 
-  const body = file.is_base64 ? Buffer.from(file.content, "base64") : file.content;
+  const body = tipo!.is_base64 ? Buffer.from(conteudo!, "base64") : conteudo!;
   return new Response(body, {
     headers: {
-      "content-type": file.content_type,
+      "content-type": tipo!.content_type,
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff",
     },

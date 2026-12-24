@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizarCaminhoSite, tipoDoArquivo, validarArquivosSite } from "./arquivos";
+import { dividirConteudoSite, normalizarCaminhoSite, SITE_CONTENT_CHUNK_CHARS, tipoDoArquivo, validarArquivosSite } from "./arquivos";
 
 describe("arquivos do site na Vecorion", () => {
   it("aceita html/css/js/imagem e rejeita código de servidor", () => {
@@ -22,5 +22,16 @@ describe("arquivos do site na Vecorion", () => {
       ]),
     ).toBeNull();
     expect(validarArquivosSite([{ path: "index.html", content: "x".repeat(4_000_001) }])).toContain("4 MB");
+  });
+  it("quebra binário grande em pedaços remontáveis", () => {
+    expect(dividirConteudoSite("a.mp4", "abc")).toEqual([{ path: "a.mp4", content: "abc" }]);
+    const grande = "x".repeat(SITE_CONTENT_CHUNK_CHARS * 2 + 10);
+    const partes = dividirConteudoSite("assets/video.mp4", grande);
+    expect(partes.map((p) => p.path)).toEqual([
+      "assets/video.mp4#001",
+      "assets/video.mp4#002",
+      "assets/video.mp4#003",
+    ]);
+    expect(partes.map((p) => p.content).join("")).toBe(grande);
   });
 });

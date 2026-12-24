@@ -45,6 +45,26 @@ export function normalizarCaminhoSite(raw: string): string | null {
   return path;
 }
 
+/**
+ * Conteúdo grande (ex.: mp4 em base64, ~3 MB de texto) numa linha só vira
+ * payload gigante pro PostgREST/Supabase e o salvamento falha. Acima do
+ * limite, o conteúdo é guardado em pedaços: path#001, path#002, ...
+ * e remontado na hora de servir. Arquivo pequeno continua linha única.
+ */
+export const SITE_CONTENT_CHUNK_CHARS = 400_000;
+
+export function dividirConteudoSite(path: string, content: string): { path: string; content: string }[] {
+  if (content.length <= SITE_CONTENT_CHUNK_CHARS) return [{ path, content }];
+  const partes: { path: string; content: string }[] = [];
+  for (let i = 0; i < content.length; i += SITE_CONTENT_CHUNK_CHARS) {
+    partes.push({
+      path: `${path}#${String(partes.length + 1).padStart(3, "0")}`,
+      content: content.slice(i, i + SITE_CONTENT_CHUNK_CHARS),
+    });
+  }
+  return partes;
+}
+
 export interface SiteFileInput {
   path: string;
   /** texto puro ou base64, conforme o tipo */
