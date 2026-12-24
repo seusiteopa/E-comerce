@@ -25,8 +25,40 @@ export default async function PlataformaSitesPage() {
     .order("updated_at", { ascending: false });
   const sites = (published ?? []).map((s) => {
     const o = s.orders as unknown as { customer_name: string | null; payer_email: string | null; profiles: { full_name: string | null } | null } | null;
-    return { slug: s.slug as string, updated_at: s.updated_at as string, cliente: o?.profiles?.full_name ?? o?.customer_name ?? o?.payer_email ?? "Cliente" };
+    return { slug: s.slug as string, updated_at: s.updated_at as string, cliente: o?.profiles?.full_name ?? o?.customer_name ?? o?.payer_email ?? "Cliente", entrega: true };
   });
+  // Sites de pedidos de serviço liberados (ZIP/arquivos em site_files ou
+  // HTML único) também estão publicados — sem isso a lista mostrava 0
+  // mesmo com o site no ar.
+  const { data: liberados } = await service
+    .from("service_briefs")
+    .select("id, name, business, site_slug, delivery_html, released_at")
+    .eq("kind", "site")
+    .not("site_slug", "is", null)
+    .not("released_at", "is", null)
+    .order("released_at", { ascending: false });
+  const semHtml = (liberados ?? []).filter((b) => !b.delivery_html);
+  let comArquivos = new Set<string>();
+  if (semHtml.length > 0) {
+    const { data: arquivos } = await service
+      .from("site_files")
+      .select("brief_id")
+      .in("brief_id", semHtml.map((b) => b.id))
+      .limit(1000);
+    comArquivos = new Set((arquivos ?? []).map((a) => a.brief_id as string));
+  }
+  for (const b of liberados ?? []) {
+    const slug = b.site_slug as string;
+    if (sites.some((s) => s.slug === slug)) continue;
+    if (!b.delivery_html && !comArquivos.has(b.id)) continue;
+    sites.push({
+      slug,
+      updated_at: b.released_at as string,
+      cliente: (b.business as string | null) ?? (b.name as string | null) ?? "Cliente",
+      entrega: false,
+    });
+  }
+  sites.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
   const paid = (items ?? []).flatMap((i) => {
     const o = i.orders as unknown as {
@@ -52,7 +84,7 @@ export default async function PlataformaSitesPage() {
               {sites.map((s) => (
                 <li key={s.slug} className="flex flex-wrap items-center justify-between gap-2 text-ink">
                   <a href={`/sites/${s.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">/sites/{s.slug}</a>
-                  <span className="flex items-center gap-3 text-ink-soft">{s.cliente} · {new Date(s.updated_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}<DeleteSiteButton slug={s.slug} /></span>
+                  <span className="flex items-center gap-3 text-ink-soft">{s.cliente} · {new Date(s.updated_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}{s.entrega ? <DeleteSiteButton slug={s.slug} /> : <span className="text-xs">pedido de site</span>}</span>
                 </li>
               ))}
             </ul>

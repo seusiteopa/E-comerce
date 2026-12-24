@@ -1,6 +1,6 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { SITE_SLUG_RE } from "@/lib/sites/entrega";
-import { normalizarCaminhoSite } from "@/lib/sites/arquivos";
+import { normalizarCaminhoSite, reescreverRelativosSite } from "@/lib/sites/arquivos";
 
 /**
  * Arquivos do site hospedado dentro da Vecorion (CSS/JS/imagens), servidos
@@ -46,6 +46,11 @@ export async function GET(
     tipo = partes[0];
   }
 
+  // Subpágina HTML: relativos resolvem a partir da pasta dela dentro do slug.
+  if (!tipo!.is_base64 && tipo!.content_type.startsWith("text/html")) {
+    const pasta = caminho.includes("/") ? caminho.slice(0, caminho.lastIndexOf("/") + 1) : "";
+    conteudo = reescreverRelativosSite(conteudo!, `/sites/${slug}/${pasta}`);
+  }
   const body = tipo!.is_base64 ? Buffer.from(conteudo!, "base64") : conteudo!;
   return new Response(body, {
     headers: {

@@ -94,3 +94,77 @@ export function validarArquivosSite(files: SiteFileInput[]): string | null {
   if (!vistos.has("index.html")) return "Falta o index.html (página principal do site).";
   return null;
 }
+
+/**
+ * O site é servido em /sites/<slug> (sem barra final), então um
+ * src="assets/foto.jpg" do index.html resolveria para /sites/assets/foto.jpg
+ * (sem o slug) e quebraria. Reescreve as URLs relativas do HTML para
+ * absolutas dentro de /sites/<slug>/, sem tocar em âncora (#secao),
+ * URL absoluta, protocolo (https:, tel:, mailto:, data:) nem caminho /...
+ * (Um <base href> resolveria os assets mas quebraria as âncoras do menu.)
+ * basePath termina com "/": "/sites/<slug>/" no index, ou com a pasta da
+ * página nas subpáginas ("/sites/<slug>/pagina/").
+ */
+export function reescreverRelativosSite(html: string, basePath: string): string {
+  const resolver = (url: string): string => {
+    const u = url.trim();
+    if (!u || u.startsWith("#") || u.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(u)) return url;
+    try {
+      const abs = new URL(u, `https://vecorion.invalid${basePath}`);
+      return `${abs.pathname}${abs.search}${abs.hash}`;
+    } catch {
+      return url;
+    }
+  };
+  let out = html.replace(
+    /\b(src|href|poster|action|data-src|background)(\s*=\s*)("([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (m, attr: string, eq: string, _q: string, dq?: string, sq?: string, bare?: string) => {
+      const valor = dq ?? sq ?? bare ?? "";
+      const novo = resolver(valor);
+      if (novo === valor) return m;
+      const aspas = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
+      return `${attr}${eq}${aspas}${novo}${aspas}`;
+    },
+  );
+  // srcset="foto.jpg 1x, foto2.jpg 2x" (data: fica intacto)
+  out = out.replace(/\bsrcset(\s*=\s*)("([^"]*)"|'([^']*)')/gi, (m, eq: string, _q: string, dq?: string, sq?: string) => {
+    const valor = dq ?? sq ?? "";
+    if (/data:/i.test(valor)) return m;
+    const novo = valor
+      .split(",")
+      .map((c) => {
+        const partes = c.trim().split(/\s+/);
+        if (!partes[0]) return c;
+        partes[0] = resolver(partes[0]);
+        return partes.join(" ");
+      })
+      .join(", ");
+    const aspas = dq !== undefined ? '"' : "'";
+    return `srcset${eq}${aspas}${novo}${aspas}`;
+  });
+  // url(...) dentro de style="..." e de <style>...</style>
+  const reescreverUrl = (css: string) =>
+    css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/gi, (m, dq?: string, sq?: string, bare?: string) => {
+      const valor = (dq ?? sq ?? bare ?? "").trim();
+      const novo = resolver(valor);
+      return novo === valor ? m : `url("${novo}")`;
+    });
+  out = out.replace(/\bstyle(\s*=\s*)("([^"]*)"|'([^']*)')/gi, (m, eq: string, _q: string, dq?: string, sq?: string) => {
+    const valor = dq ?? sq ?? "";
+    const aspas = dq !== undefined ? '"' : "'";
+    return `style${eq}${aspas}${reescreverUrl(valor)}${aspas}`;
+  });
+  out = out.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, abre: string, css: string, fecha: string) =>
+    `${abre}${reescreverUrl(css)}${fecha}`,
+  );
+  // og:image / twitter:image relativos
+  out = out.replace(/<meta\b[^>]*>/gi, (tag) => {
+    if (!/(?:property|name)\s*=\s*["'](?:og:image(?::url)?|twitter:image)["']/i.test(tag)) return tag;
+    return tag.replace(/\bcontent(\s*=\s*)("([^"]*)"|'([^']*)')/i, (m, eq: string, _q: string, dq?: string, sq?: string) => {
+      const valor = dq ?? sq ?? "";
+      const aspas = dq !== undefined ? '"' : "'";
+      return `content${eq}${aspas}${resolver(valor)}${aspas}`;
+    });
+  });
+  return out;
+}

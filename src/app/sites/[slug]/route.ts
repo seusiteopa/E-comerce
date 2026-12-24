@@ -1,5 +1,6 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { SITE_SLUG_RE } from "@/lib/sites/entrega";
+import { reescreverRelativosSite } from "@/lib/sites/arquivos";
 
 /** Publica o site entregue ao cliente, no endereço /sites/nome-do-site. */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -20,6 +21,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     html = brief?.delivery_html ?? null;
   }
   if (!html) return new Response("Não encontrado", { status: 404 });
+  // Assets relativos (assets/foto.jpg) precisam do slug: sem isso o
+  // navegador pede /sites/assets/... e imagem/vídeo quebram.
+  html = reescreverRelativosSite(html, `/sites/${slug}/`);
   // Site transformado em aplicativo (assinatura ativa): o próprio site ganha
   // o manifest instalável com ícone/nome dele. Sem app, nada muda.
   try {
