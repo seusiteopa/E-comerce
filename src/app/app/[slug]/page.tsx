@@ -64,9 +64,14 @@ export default async function AppClientePage({ params }: { params: Promise<{ slu
                 Abrir {app.name} sem instalar
               </a>
               {app.apk_status === "pronto" && app.apk_url && (
-                <a href={app.apk_url} download className="text-sm font-semibold text-ciano underline">
-                  Baixar o APK (Android, direto pelo navegador)
-                </a>
+                <p className="text-xs text-white/60">
+                  Prefere o arquivo?{" "}
+                  <a href={app.apk_url} download className="font-semibold text-ciano underline">
+                    Baixar APK (opcional)
+                  </a>{" "}
+                  — o Android pode mostrar aviso de segurança nesse caminho. O botão grande acima instala
+                  direto, sem esse aviso.
+                </p>
               )}
               {app.play_store_status === "publicado" && app.play_store_url && (
                 <a href={app.play_store_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-ciano underline">

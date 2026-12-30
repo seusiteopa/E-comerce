@@ -105,9 +105,13 @@ export default async function ContaAppsPage() {
                 <InstalarAppButton nome={app.name} href={`/app/${app.slug}`} claro />
                 <div className="flex flex-wrap gap-2">
                   {app.apk_status === "pronto" && app.apk_url && (
-                    <a href={app.apk_url} download className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
-                      Baixar APK
-                    </a>
+                    <span className="text-xs text-ink-soft">
+                      Prefere o arquivo?{" "}
+                      <a href={app.apk_url} download className="font-semibold text-navy underline">
+                        Baixar APK (opcional)
+                      </a>{" "}
+                      — o Android pode mostrar aviso de segurança; o botão grande instala direto, sem aviso.
+                    </span>
                   )}
                   {app.play_store_status === "publicado" && app.play_store_url && (
                     <a href={app.play_store_url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">

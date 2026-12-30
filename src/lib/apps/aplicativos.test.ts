@@ -133,4 +133,25 @@ describe("site nunca abre dentro do app do sistema", () => {
     expect(comManifest).not.toContain("/pwa/site/x-site/");
     expect(comManifest).toContain("Abrir este site no navegador");
   });
+  it("site público ganha botão Baixar aplicativo PWA direto, sem APK", () => {
+    const out = injetarAppDoSite("<html><head><title>X</title></head><body>oi</body></html>", "jonathan-eletricista");
+    expect(out).toContain("Baixar aplicativo de ");
+    expect(out).toContain("beforeinstallprompt");
+    expect(out).toContain('navigator.serviceWorker.register("/sw.js")');
+    expect(out).toContain("sem aviso de aplicativo nocivo");
+    expect(out).toContain('"apkUrl":""'); // sem APK, o link opcional não é criado
+  });
+  it("site com app assinado: botão leva à página do app e APK é só opcional", () => {
+    const out = injetarAppDoSite("<head></head>", "doces-da-marga", {
+      nome: "Doces da Marga",
+      appSlug: "doces-da-marga-x1",
+      apkUrl: "https://exemplo.com/app.apk",
+    });
+    expect(out).toContain('"appHref":"/app/doces-da-marga-x1"');
+    expect(out).toContain("Baixar APK (opcional)");
+    expect(out).toContain("aviso de segurança");
+    const invalido = injetarAppDoSite("<head></head>", "x-site", { appSlug: "../fora", apkUrl: "javascript:alert(1)" });
+    expect(invalido).toContain('"appHref":""');
+    expect(invalido).toContain('"apkUrl":""');
+  });
 });

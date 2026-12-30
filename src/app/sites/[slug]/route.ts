@@ -27,10 +27,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   html = reescreverRelativosSite(html, `/sites/${slug}/`);
   // Site transformado em aplicativo (assinatura ativa): o próprio site ganha
   // o manifest instalável com ícone/nome dele. Sem app, nada muda.
+  let appInfo: { nome: string | null; appSlug: string | null; apkUrl: string | null } = {
+    nome: null,
+    appSlug: null,
+    apkUrl: null,
+  };
   try {
     const { data: app } = await service
       .from("client_apps")
-      .select("slug, subscription_id")
+      .select("slug, name, subscription_id, apk_status, apk_url")
       .eq("target_path", `/sites/${slug}`)
       .maybeSingle();
     if (app?.subscription_id) {
@@ -43,6 +48,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       const ativo =
         sub && ["primeiro_mes", "ativa"].includes(sub.status) &&
         (!sub.next_charge_at || sub.next_charge_at >= hoje);
+      if (ativo) {
+        // Botão "Baixar aplicativo" do site leva à página do app assinado
+        // (instala PWA direto lá); APK pronto só como opção secundária.
+        appInfo = {
+          nome: app.name ?? null,
+          appSlug: app.slug,
+          apkUrl: app.apk_status === "pronto" ? app.apk_url : null,
+        };
+      }
       if (ativo && !/rel=["']manifest["']/i.test(html)) {
         const tag = `<link rel="manifest" href="/pwa/app/${app.slug}/manifest.webmanifest"><meta name="theme-color" content="#173F82">`;
         html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${tag}</head>`) : tag + html;
@@ -53,7 +67,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   }
   // Manifest próprio + trava anti-captura: site abre no navegador ou no
   // aplicativo dele, nunca dentro do app do sistema (regra das lojas).
-  html = injetarAppDoSite(html, slug);
+  html = injetarAppDoSite(html, slug, appInfo);
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

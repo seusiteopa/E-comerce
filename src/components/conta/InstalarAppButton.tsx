@@ -137,7 +137,7 @@ export default function InstalarAppButton({
       )}
       <p className={`text-sm ${texto}`}>
         <Smartphone size={15} aria-hidden="true" className="mr-1 inline" />
-        {nome} no celular, em tela cheia e com ícone próprio. <strong>Grátis por enquanto.</strong>
+        {nome} no celular, em tela cheia e com ícone próprio. Instala direto pelo navegador, sem arquivo e sem aviso de aplicativo nocivo. <strong>Grátis por enquanto.</strong>
       </p>
       {aviso && (
         <p role="status" className={`text-sm font-semibold ${claro ? "text-navy" : "text-ciano"}`}>

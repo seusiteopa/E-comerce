@@ -202,18 +202,33 @@ export function manifestSite(params: { slug: string; nome: string }): WebManifes
 }
 
 /**
- * Trava anti-captura do site entregue (HTML cru, sem PwaManager): declara
- * o manifest do próprio site e, se a página abrir em tela cheia dentro de
- * OUTRO aplicativo (o do sistema, ícone antigo de escopo "/"), mostra um
- * botão para abrir no navegador. Dentro do aplicativo do próprio site
- * (start_url com ?app=site2) nada aparece. Não duplica se já houver
- * manifest declarado pelo próprio site/app assinado.
+ * Trava anti-captura + botão "Baixar aplicativo" do site entregue (HTML
+ * cru, sem PwaManager): declara o manifest do próprio site, registra o
+ * service worker e mostra o botão principal de instalação PWA direta
+ * (beforeinstallprompt, igual à loja e ao mototáxi — sem APK e sem aviso
+ * de aplicativo nocivo; APK só como link secundário opcional). Se o site
+ * tem aplicativo assinado, o botão leva à página /app/<slug>, que é onde
+ * o manifest dele instala direto. Se a página abrir em tela cheia dentro
+ * de OUTRO aplicativo (o do sistema, ícone antigo de escopo "/"), mostra
+ * botão para abrir no navegador; dentro do aplicativo do próprio site
+ * (start_url com ?app=site2) nada aparece. Não duplica manifest existente.
  */
-export function injetarAppDoSite(html: string, slug: string): string {
+export function injetarAppDoSite(
+  html: string,
+  slug: string,
+  opcoes?: { nome?: string | null; appSlug?: string | null; apkUrl?: string | null }
+): string {
   const manifest = /rel=["']manifest["']/i.test(html)
     ? ""
     : `<link rel="manifest" href="/pwa/site/${slug}/manifest.webmanifest"><meta name="theme-color" content="#173F82">`;
-  const trava = `<script>(function(){try{var q=new URLSearchParams(location.search);if(q.get("app")==="site2"){sessionStorage.setItem("vecorion-site-app","1");return;}var telaCheia=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(!telaCheia||sessionStorage.getItem("vecorion-site-app"))return;var a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Abrir este site no navegador";a.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#173F82;color:#fff;text-align:center;padding:14px;border-radius:14px;font:600 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)";document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(a);});}catch(e){}})();</script>`;
+  const nome =
+    opcoes?.nome?.trim() ||
+    slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const appHref =
+    opcoes?.appSlug && /^[a-z0-9-]+$/.test(opcoes.appSlug) ? `/app/${opcoes.appSlug}` : "";
+  const apkUrl = opcoes?.apkUrl && /^https:\/\//.test(opcoes.apkUrl) ? opcoes.apkUrl : "";
+  const config = JSON.stringify({ nome, appHref, apkUrl }).replace(/</g, "\\u003c");
+  const trava = `<script>(function(){try{var cfg=${config};if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(function(){});}var q=new URLSearchParams(location.search);if(q.get("app")==="site2"||q.get("app")==="cliente2"){sessionStorage.setItem("vecorion-site-app","1");return;}var telaCheia=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(telaCheia){if(sessionStorage.getItem("vecorion-site-app"))return;var a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Abrir este site no navegador";a.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#173F82;color:#fff;text-align:center;padding:14px;border-radius:14px;font:600 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)";document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(a);});return;}if(sessionStorage.getItem("vecorion-baixar-app-fechado"))return;var promptInstalar=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();promptInstalar=e;});window.addEventListener("appinstalled",function(){var el=document.getElementById("vecorion-baixar-app");if(el)el.remove();});document.addEventListener("DOMContentLoaded",function(){if(document.getElementById("vecorion-baixar-app"))return;var caixa=document.createElement("div");caixa.id="vecorion-baixar-app";caixa.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99998;background:#173F82;color:#fff;padding:12px;border-radius:16px;font-family:system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)";var fechar=document.createElement("button");fechar.type="button";fechar.textContent="\u00d7";fechar.setAttribute("aria-label","Fechar");fechar.style.cssText="position:absolute;top:2px;right:10px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer";fechar.onclick=function(){sessionStorage.setItem("vecorion-baixar-app-fechado","1");caixa.remove();};var botao=document.createElement("button");botao.type="button";botao.textContent="\ud83d\udcf1 Baixar aplicativo de "+cfg.nome;botao.style.cssText="display:block;width:100%;min-height:52px;background:#fff;color:#173F82;border:0;border-radius:12px;font:700 16px system-ui,sans-serif;cursor:pointer;padding:12px 28px 12px 12px";var aviso=document.createElement("p");aviso.style.cssText="margin:8px 0 0;text-align:center;font-size:12px;color:#dbe7ff";aviso.textContent="Instala direto pelo navegador, sem arquivo e sem aviso de aplicativo nocivo.";botao.onclick=function(){if(cfg.appHref){location.href=cfg.appHref;return;}if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(function(escolha){promptInstalar=null;if(escolha.outcome==="accepted"){caixa.remove();}else{aviso.textContent="Instalação cancelada. Você pode baixar depois pelo mesmo botão.";}});return;}aviso.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?"No iPhone: toque em Compartilhar e depois em \u201cAdicionar à Tela de Início\u201d.":"No Chrome do celular: toque nos três pontinhos (\u22ee) e em \u201cInstalar aplicativo\u201d ou \u201cAdicionar à tela inicial\u201d.";};caixa.appendChild(fechar);caixa.appendChild(botao);caixa.appendChild(aviso);if(cfg.apkUrl){var p=document.createElement("p");p.style.cssText="margin:6px 0 0;text-align:center;font-size:12px;color:#dbe7ff";var link=document.createElement("a");link.href=cfg.apkUrl;link.setAttribute("download","");link.textContent="Baixar APK (opcional)";link.style.cssText="color:#fff;font-weight:600;text-decoration:underline";p.appendChild(document.createTextNode("Prefere o arquivo? "));p.appendChild(link);p.appendChild(document.createTextNode(" \u2014 o Android pode mostrar aviso de segurança nesse caminho."));caixa.appendChild(p);}document.body.appendChild(caixa);});}catch(e){}})();</script>`;
   const injecao = manifest + trava;
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${injecao}</head>`) : injecao + html;
 }

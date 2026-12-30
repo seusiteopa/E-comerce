@@ -89,7 +89,11 @@ export default function PwaManager() {
       const path = window.location.pathname;
       const areaDeApp =
         path.startsWith("/conta") || path.startsWith("/admin") ||
-        path.startsWith("/lojas/") || path.startsWith("/app/");
+        path.startsWith("/plataforma") || path.startsWith("/parceiro") ||
+        path.startsWith("/app/") ||
+        // Loja pública já tem o botão principal "Baixar aplicativo"
+        // (InstalarPwaLoja); aqui só o painel da loja (app do sistema).
+        /^\/lojas\/[a-z0-9-]+\/admin(\/|$)/.test(path);
       if (areaDeApp) setInstallPrompt(event as BeforeInstallPromptEvent);
     };
     const handleInstalled = () => {
