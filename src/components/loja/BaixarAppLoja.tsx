@@ -1,9 +1,10 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import InstalarPwaLoja from "@/components/loja/InstalarPwaLoja";
 
 /**
- * Botão público "Baixar o aplicativo" na loja: aparece sozinho quando o
- * APK daquela loja ficou pronto (aprovado e gerado). Quem entra na loja
- * baixa e instala o aplicativo dela direto pelo navegador.
+ * Botão público "Baixar aplicativo" na loja: instalação PWA direta pelo
+ * navegador (principal, igual ao mototáxi), sempre visível para quem entra
+ * na loja. O APK da loja, quando pronto, entra só como opção secundária.
  */
 export default async function BaixarAppLoja({ slug, nome }: { slug: string; nome: string }) {
   let apkUrl: string | null = null;
@@ -20,18 +21,5 @@ export default async function BaixarAppLoja({ slug, nome }: { slug: string; nome
   } catch {
     apkUrl = null;
   }
-  if (!apkUrl) return null;
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-4">
-      <a
-        href={apkUrl}
-        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-navy px-5 py-3 text-center text-base font-bold text-white shadow-lg"
-      >
-        📱 Baixar o aplicativo da {nome}
-      </a>
-      <p className="mt-1 text-center text-xs text-ink-soft">
-        Instale no celular e compre direto pelo aplicativo, em tela cheia.
-      </p>
-    </div>
-  );
+  return <InstalarPwaLoja nome={nome} apkUrl={apkUrl} />;
 }

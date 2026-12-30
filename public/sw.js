@@ -15,7 +15,7 @@
 // próximo deploy.
 // v6 (24/12/2026): site entregue ganhou manifest próprio + trava
 // anti-captura (abria dentro do app do sistema); cache novo.
-const CACHE_VERSION = "v6";
+const CACHE_VERSION = "v7";
 const CACHE_NAME = `vecorion-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 

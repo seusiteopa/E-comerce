@@ -215,8 +215,8 @@ export default function TransformarEmApp({ storeId, projectId, nome, tipo, mensa
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {app.apkStatus === "pronto" && app.apkUrl ? (
-                <a href={app.apkUrl} download className={btnPrimario}>
-                  <Download size={16} aria-hidden="true" /> Baixar o APK
+                <a href={app.apkUrl} download className={btnSecundario}>
+                  <Download size={16} aria-hidden="true" /> Baixar o APK (opcional)
                 </a>
               ) : (
                 <button
