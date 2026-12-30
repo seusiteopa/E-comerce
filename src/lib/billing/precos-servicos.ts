@@ -9,19 +9,19 @@ import { investimentoDoBriefing, mensalCentsDe, type MensalOpts } from "@/lib/bi
  * definir" e nada é cobrado — nunca inventar preço. Tolerante às
  * migrations 039/041 pendentes.
  */
-export type ServicoConfiguravel = "robo" | "curso" | "app";
+export type ServicoConfiguravel = "robo" | "curso" | "app" | "restaurante";
 
 export async function getPrecosConfigurados(): Promise<Record<ServicoConfiguravel, number | null>> {
-  const out: Record<ServicoConfiguravel, number | null> = { robo: null, curso: null, app: null };
+  const out: Record<ServicoConfiguravel, number | null> = { robo: null, curso: null, app: null, restaurante: null };
   try {
     const service = createSupabaseServiceClient();
     const { data, error } = await service
       .from("platform_service_prices")
       .select("service_kind, monthly_amount_cents")
-      .in("service_kind", ["robo", "curso", "app"]);
+      .in("service_kind", ["robo", "curso", "app", "restaurante"]);
     if (error) return out;
     for (const row of data ?? []) {
-      if (row.service_kind === "robo" || row.service_kind === "curso" || row.service_kind === "app") {
+      if (row.service_kind === "robo" || row.service_kind === "curso" || row.service_kind === "app" || row.service_kind === "restaurante") {
         out[row.service_kind as ServicoConfiguravel] =
           row.monthly_amount_cents && row.monthly_amount_cents > 0 ? row.monthly_amount_cents : null;
       }

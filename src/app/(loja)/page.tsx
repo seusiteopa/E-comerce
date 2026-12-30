@@ -14,6 +14,8 @@ import { getCurrentStore } from "@/lib/store/current";
 import CategoryFilterableGrid from "@/components/loja/CategoryFilterableGrid";
 import { getActiveBanners } from "@/lib/data/banners";
 import StoreStatusNotice from "@/components/loja/StoreStatusNotice";
+import RestauranteInfo from "@/components/loja/RestauranteInfo";
+import { isRestaurante, restauranteConfig } from "@/lib/store/restaurante";
 
 // Home enxuta: banner + vitrine, sem categorização explícita por tipo de
 // produto e sem blocos de texto longos — pedido do dono da loja.
@@ -107,6 +109,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </p>
         </Container>
       )}
+      {isRestaurante(store.store_type) && <RestauranteInfo config={restauranteConfig(settings)} />}
       {order.map((key) => (
         <Fragment key={key}>{sections[key]}</Fragment>
       ))}

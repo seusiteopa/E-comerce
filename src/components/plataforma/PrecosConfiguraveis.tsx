@@ -8,7 +8,7 @@ import { formatarReais, primeiroMesCents } from "@/data/servicos";
 
 const input = "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-navy";
 
-function LinhaPreco({ kind, nome, atualCents }: { kind: "robo" | "curso"; nome: string; atualCents: number | null }) {
+function LinhaPreco({ kind, nome, atualCents }: { kind: "robo" | "curso" | "restaurante"; nome: string; atualCents: number | null }) {
   const router = useRouter();
   const [valor, setValor] = useState(atualCents ? (atualCents / 100).toFixed(2).replace(".", ",") : "");
   const [message, setMessage] = useState<string | null>(null);
@@ -128,12 +128,12 @@ export default function PrecosConfiguraveis({
   precos,
   precosApp,
 }: {
-  precos: Record<"robo" | "curso" | "app", number | null>;
+  precos: Record<"robo" | "curso" | "app" | "restaurante", number | null>;
   precosApp: { mensalCents: number | null; playStoreTaxaCents: number | null };
 }) {
   return (
     <section className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="text-base font-semibold text-ink">Preços a definir (robô, curso e aplicativo)</h2>
+      <h2 className="text-base font-semibold text-ink">Preços a definir (robô, curso, aplicativo e restaurante)</h2>
       <p className="mt-1 text-sm text-ink-soft">
         Enquanto o valor estiver vazio, as páginas mostram “valor a definir / falar com a Vecorion”, o cliente pode
         enviar o briefing e nada é cobrado. Ao definir, vale o 90% OFF no primeiro mês da assinatura.
@@ -141,6 +141,7 @@ export default function PrecosConfiguraveis({
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <LinhaPreco kind="robo" nome="Robô Instagram + WhatsApp" atualCents={precos.robo} />
         <LinhaPreco kind="curso" nome="Curso online" atualCents={precos.curso} />
+        <LinhaPreco kind="restaurante" nome="Sistema para restaurante e lanchonete" atualCents={precos.restaurante} />
         <LinhaPrecoApp mensalCents={precosApp.mensalCents} playStoreTaxaCents={precosApp.playStoreTaxaCents} />
       </div>
     </section>

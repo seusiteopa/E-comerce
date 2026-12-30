@@ -18,13 +18,15 @@ import {
   LogOut, Megaphone, History, Star, Clock, LayoutGrid, Shield } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 
-const navItems = [
+function navItemsPara(storeType?: string) {
+  const restaurante = storeType === "restaurante";
+  return [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/loja", label: "Minha loja", icon: LayoutGrid },
-  { href: "/admin/produtos", label: "Produtos", icon: Package },
-  { href: "/admin/categorias", label: "Categorias", icon: FolderTree },
+  { href: "/admin/loja", label: restaurante ? "Meu restaurante" : "Minha loja", icon: LayoutGrid },
+  { href: "/admin/produtos", label: restaurante ? "Cardápio" : "Produtos", icon: Package },
+  { href: "/admin/categorias", label: restaurante ? "Categorias do cardápio" : "Categorias", icon: FolderTree },
   { href: "/admin/balcao", label: "Pedido de balcão", icon: Receipt },
-  { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
+  { href: "/admin/pedidos", label: restaurante ? "Pedidos de comida" : "Pedidos", icon: ShoppingBag },
   { href: "/admin/historico", label: "Histórico", icon: History },
   { href: "/admin/destaque", label: "Destaque", icon: Star },
   { href: "/admin/horario", label: "Horário", icon: Clock },
@@ -35,10 +37,13 @@ const navItems = [
   { href: "/admin/indicacoes", label: "Indicações", icon: Users },
   { href: "/admin/pagamentos", label: "Pagamentos", icon: CreditCard },
   { href: "/admin/configuracoes", label: "Aparência e promoções", icon: Settings },
-  { href: "/conta/lojas", label: "Trocar de loja", icon: Store },
-];
+  ...(restaurante ? [{ href: "/admin/restaurante", label: "Entrega e região", icon: Receipt }] : []),
+  { href: "/conta/lojas", label: restaurante ? "Trocar de restaurante/loja" : "Trocar de loja", icon: Store },
+  ];
+}
 
-export default function AdminSidebar({ isPlatformAdmin = false }: { isPlatformAdmin?: boolean }) {
+export default function AdminSidebar({ isPlatformAdmin = false, storeType }: { isPlatformAdmin?: boolean; storeType?: string }) {
+  const navItems = navItemsPara(storeType);
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex lg:h-screen lg:sticky lg:top-0">
       <StoreLink href="/admin" className="flex h-16 items-center gap-3 border-b border-line px-6 hover:bg-paper">

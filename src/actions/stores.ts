@@ -78,6 +78,16 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
 
   const service = createSupabaseServiceClient();
 
+  // Restaurante é serviço à parte, com preço próprio configurável no painel.
+  // Sem preço definido pela Vecorion, não cria nem cobra valor inventado.
+  let mensalCents = PRECO_LOJA_CENTS;
+  if (d.storeType === "restaurante") {
+    const { getPrecosConfigurados } = await import("@/lib/billing/precos-servicos");
+    const preco = (await getPrecosConfigurados()).restaurante;
+    if (!preco) return actionError("O sistema de restaurante ainda está com o valor em definição. Fale com a Vecorion para entrar.");
+    mensalCents = preco;
+  }
+
   // limite simples contra abuso: até 3 lojas por pessoa
   const { count } = await service.from("stores").select("id", { count: "exact", head: true }).eq("owner_id", profile.id);
   if ((count ?? 0) >= 3) return actionError("Você já atingiu o limite de lojas por conta.");
@@ -109,7 +119,7 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
       store_id: store.id,
       plan: d.plan,
       commission_bps: 0,
-      monthly_fee_cents: d.plan === "mensalidade" ? PRECO_LOJA_CENTS : null,
+      monthly_fee_cents: d.plan === "mensalidade" ? mensalCents : null,
       // Assinatura R$ 89,90/mês com 1º mês R$ 8,99 (90% OFF): aguardando o
       // Pix do 1º mês em /conta/assinaturas; painel liberado para montar.
       subscription_status: d.plan === "mensalidade" ? "pendente" : undefined,
@@ -129,14 +139,14 @@ export async function createStoreAction(input: unknown): Promise<ActionResult<Cr
   // Assinatura unificada: mesma tabela/fluxo da contratação pelo briefing.
   const { ensureStoreSubscription } = await import("@/lib/billing/assinaturas-service");
   const subscriptionId = await ensureStoreSubscription({
-    userId: profile.id, storeId: store.id, storeName: store.name, payerEmail: user.email, nova: true,
+    userId: profile.id, storeId: store.id, storeName: store.name, payerEmail: user.email, nova: true, serviceKind: d.storeType === "restaurante" ? "restaurante" : "loja",
   }).catch(() => null);
   const subscriptionFailed = !subscriptionId;
 
   logger.info("Loja criada", { storeId: store.id, slug: store.slug, plan: d.plan });
   await notifyPlatformOwner({ title: "Loja nova criada", body: store.name, url: `/plataforma/lojas/${store.slug}` });
   const { recordPlatformEvent } = await import("@/lib/analytics/record");
-  await recordPlatformEvent({ event: "criacao", userId: profile.id, storeId: store.id, metadata: { kind: "loja", origem: "cadastro_loja" } });
+  await recordPlatformEvent({ event: "criacao", userId: profile.id, storeId: store.id, metadata: { kind: d.storeType === "restaurante" ? "restaurante" : "loja", origem: "cadastro_loja" } });
   if (parsed.data.referralCode) await registerReferral(store.id, parsed.data.referralCode).catch(() => undefined);
   // Loja nova de cliente com agência autorizada já nasce na carteira dela (Etapa 6).
   const { sincronizarAcessoAgenciaCliente } = await import("@/lib/partners/carteira");

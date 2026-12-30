@@ -46,13 +46,16 @@ export async function ensureStoreSubscription(params: {
   storeName: string;
   payerEmail: string | null;
   nova: boolean;
+  /** Serviço da assinatura: loja (padrão) ou restaurante (serviço à parte). */
+  serviceKind?: "loja" | "restaurante";
 }): Promise<string | null> {
+  const serviceKind = params.serviceKind ?? "loja";
   const service = createSupabaseServiceClient();
   const { data: existing } = await service
     .from("service_subscriptions")
     .select("id")
     .eq("store_id", params.storeId)
-    .eq("service_kind", "loja")
+    .eq("service_kind", serviceKind)
     .maybeSingle();
   if (existing) return existing.id;
 
@@ -61,14 +64,15 @@ export async function ensureStoreSubscription(params: {
     .select("monthly_fee_cents, next_due_at, subscription_status")
     .eq("store_id", params.storeId)
     .maybeSingle();
-  const mensal = billing?.monthly_fee_cents && billing.monthly_fee_cents > 0 ? billing.monthly_fee_cents : PRECO_LOJA_CENTS;
+  const mensal = billing?.monthly_fee_cents && billing.monthly_fee_cents > 0 ? billing.monthly_fee_cents : serviceKind === "loja" ? PRECO_LOJA_CENTS : 0;
+  if (mensal <= 0) return null; // restaurante sem preço definido: nada é cobrado
   const hoje = new Date().toISOString().slice(0, 10);
   const legadoVencimento = billing?.next_due_at ? billing.next_due_at.slice(0, 10) : null;
 
   const base = {
     user_id: params.userId,
     store_id: params.storeId,
-    service_kind: "loja",
+    service_kind: serviceKind,
     monthly_amount_cents: mensal,
     first_month_amount_cents: primeiroMesCents(mensal),
     pix_automatico_provider: pixAutomaticoProvider(),
@@ -92,7 +96,7 @@ export async function ensureStoreSubscription(params: {
   if (error) {
     // Migration 038/040 pendente ou corrida com outra criação: não quebra a loja.
     logger.warn("Assinatura da loja não criada (migration pendente?)", { storeId: params.storeId, error: error.message });
-    const { data: retry } = await service.from("service_subscriptions").select("id").eq("store_id", params.storeId).eq("service_kind", "loja").maybeSingle();
+    const { data: retry } = await service.from("service_subscriptions").select("id").eq("store_id", params.storeId).eq("service_kind", serviceKind).maybeSingle();
     return retry?.id ?? null;
   }
   return data.id;
@@ -103,15 +107,15 @@ export async function listMySubscriptions(userId: string, payerEmail: string | n
   const service = createSupabaseServiceClient();
   const { data: memberships } = await service
     .from("store_members")
-    .select("role, stores(id, name, is_platform_owned)")
+    .select("role, stores(id, name, is_platform_owned, store_type)")
     .eq("user_id", userId)
     .eq("role", "dono");
   for (const m of memberships ?? []) {
     const store = (Array.isArray(m.stores) ? m.stores[0] : m.stores) as
-      | { id: string; name: string; is_platform_owned: boolean }
+      | { id: string; name: string; is_platform_owned: boolean; store_type: string }
       | null;
     if (store && !store.is_platform_owned) {
-      await ensureStoreSubscription({ userId, storeId: store.id, storeName: store.name, payerEmail, nova: false });
+      await ensureStoreSubscription({ userId, storeId: store.id, storeName: store.name, payerEmail, nova: false, serviceKind: store.store_type === "restaurante" ? "restaurante" : "loja" });
     }
   }
   const { data, error } = await service

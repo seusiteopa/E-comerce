@@ -41,7 +41,7 @@ async function projectOwner(projectId: string): Promise<string | null> {
  * Vazio = "valor a definir": páginas mostram isso e nada é cobrado.
  */
 export async function setServicePriceAction(kind: string, amountCents: number | null): Promise<ActionResult> {
-  if (kind !== "robo" && kind !== "curso") return actionError("Serviço inválido.");
+  if (kind !== "robo" && kind !== "curso" && kind !== "restaurante") return actionError("Serviço inválido.");
   if (amountCents !== null && (!Number.isInteger(amountCents) || amountCents <= 0 || amountCents > 10_000_000)) {
     return actionError("Informe um valor mensal válido ou deixe vazio para “valor a definir”.");
   }

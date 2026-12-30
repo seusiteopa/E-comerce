@@ -7,6 +7,7 @@ import { storeBasePath } from "@/lib/store/base-path";
 import { redirect } from "next/navigation";
 import { requireAdminProfile, ForbiddenError, UnauthorizedError } from "@/lib/auth";
 import { requirePlatformAdmin } from "@/lib/platform";
+import { getCurrentStore } from "@/lib/store/current";
 
 // Painel dentro do app do sistema Vecorion (Etapa 5): mesmo manifest da
 // área do cliente. A loja pública tem o manifest dela (modelo/app assinado).
@@ -26,14 +27,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
   const base = await storeBasePath();
   const isPlatformAdmin = await requirePlatformAdmin().then(() => true, () => false);
+  const storeType = await getCurrentStore().then((s) => s.store_type, () => undefined);
 
   return (
     <StoreBaseProvider value={base}>
       <div className="flex min-h-screen w-full min-w-0">
-        <AdminSidebar isPlatformAdmin={isPlatformAdmin} />
+        <AdminSidebar isPlatformAdmin={isPlatformAdmin} storeType={storeType} />
         {/* min-w-0: sem isso o item flex nao encolhe abaixo da largura minima do conteudo (nome de produto truncado/tabela) e a tela fica cortada no celular. */}
         <div className="min-w-0 flex-1">
-          <AdminMobileNav isPlatformAdmin={isPlatformAdmin} />
+          <AdminMobileNav isPlatformAdmin={isPlatformAdmin} storeType={storeType} />
           <CobrancaAbertaAviso />
           {children}
         </div>

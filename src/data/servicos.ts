@@ -28,9 +28,9 @@ export interface Servico {
   /** Valor mensal normal em centavos (assinaturas com preço definido). */
   mensalCents?: number;
   /** Tipo do projeto/briefing no sistema, quando já existe. */
-  kind?: "loja" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso" | "app";
+  kind?: "loja" | "restaurante" | "site" | "imagens" | "videos" | "redes-sociais" | "gestao-anuncios" | "robo" | "curso" | "app";
   /** Serviço de preço configurável no painel (robô/curso/app). */
-  configuravel?: "robo" | "curso" | "app";
+  configuravel?: "robo" | "curso" | "app" | "restaurante";
   /** Para onde o card leva (página de vendas ou contato). */
   href: string;
   cta: string;
@@ -53,6 +53,16 @@ export const servicos: Servico[] = [
     kind: "loja",
     href: "/servicos/loja-virtual",
     cta: "Ver a loja virtual",
+  },
+  {
+    slug: "restaurante",
+    nome: "Sistema para restaurante e lanchonete",
+    resumo: "Cardápio online com carrinho e pedidos de comida, entrega ou retirada, banners, logo e aplicativo instalável direto no celular do cliente. Sistema próprio para restaurante, separado da loja.",
+    preco: "Valor a definir — falar com a Vecorion",
+    kind: "restaurante",
+    configuravel: "restaurante",
+    href: "/servicos/restaurante",
+    cta: "Ver o sistema de restaurante",
   },
   {
     slug: "site",
@@ -132,7 +142,7 @@ export const servicos: Servico[] = [
  */
 export function precoCard(
   servico: Servico,
-  configurados: Partial<Record<"robo" | "curso" | "app", number | null>> = {}
+  configurados: Partial<Record<"robo" | "curso" | "app" | "restaurante", number | null>> = {}
 ): { preco: string; primeiroMes?: string } {
   if (servico.configuravel) {
     const cents = configurados[servico.configuravel];
@@ -167,7 +177,7 @@ export interface PaginaServico {
   /** Como o preço é apresentado: assinatura fixa, pacote, 20% do investimento ou configurável no painel. */
   precoTipo?: "assinatura" | "pacote" | "percentual" | "configuravel";
   /** Serviço de preço configurável (robô/curso/app): valor vem do painel. */
-  configuravel?: "robo" | "curso" | "app";
+  configuravel?: "robo" | "curso" | "app" | "restaurante";
   unidade?: string;
   observacaoPreco: string;
   /** Botões de começo: levam ao briefing específico. */
@@ -199,6 +209,32 @@ export const paginasServicos: PaginaServico[] = [
     observacaoPreco:
       "Cada loja é uma assinatura: 2 lojas = 2 assinaturas, cada uma com seu primeiro mês com 90% OFF. A loja funciona dentro do sistema Vecorion, sem transferência para fora.",
     comecar: [{ label: "Começar minha loja", href: "/pedido/loja" }],
+  },
+  {
+    slug: "restaurante",
+    nome: "Sistema para restaurante e lanchonete",
+    chamada: "Cardápio online e pedidos de comida, num sistema feito para restaurante",
+    oQueE:
+      "Serviço separado da loja virtual: quem tem restaurante ou lanchonete cria um sistema já voltado para comida, e configura do seu jeito — cardápio por categorias, carrinho, banners, logo, informações do comércio, região atendida, entrega ou retirada, tempo de preparo, pedido mínimo e taxa de entrega. O cliente pede pelo link e baixa o aplicativo direto no celular, sem arquivo e sem aviso de aplicativo nocivo.",
+    recebe: [
+      "Cardápio online com categorias, fotos, adicionais e carrinho",
+      "Pedidos de comida com entrega ou retirada e pagamento por Pix na sua conta",
+      "Banners, logo, cores e informações do seu comércio",
+      "Região/bairros atendidos, tempo de preparo, pedido mínimo e taxa de entrega configuráveis",
+      "Painel pelo celular: cardápio, pedidos, horário de funcionamento e impressão de cupom (cozinha e motoboy)",
+      "Botão baixar aplicativo direto, sem APK e sem aviso nocivo",
+    ],
+    paraQuem: [
+      "Restaurante, lanchonete e delivery que hoje vende só pelo WhatsApp",
+      "Quem quer cardápio com pedido e pagamento organizados, sem depender de aplicativo de terceiros",
+      "Quem já tem loja na Vecorion e quer o restaurante como serviço separado",
+    ],
+    precoTipo: "configuravel",
+    configuravel: "restaurante",
+    unidade: "por restaurante",
+    observacaoPreco:
+      "Cada restaurante é uma assinatura própria, separada da loja. O valor mensal é definido pela Vecorion; enquanto estiver em definição, nada é cobrado.",
+    comecar: [{ label: "Criar meu restaurante", href: "/criar-restaurante" }],
   },
   {
     slug: "site",
